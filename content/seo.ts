@@ -39,13 +39,36 @@ export const defaultMetadata: Metadata = {
  * merged by Next, so the defaults are spread here — pages can still
  * override individual fields via `extra.openGraph` (url is forced last). */
 export function routeMetadata(path: string, extra: Metadata = {}): Metadata {
+  const preview = {
+    title: typeof extra.title === "string"
+      ? `${extra.title} — ${profile.name}`
+      : defaultMetadata.openGraph?.title,
+    description: extra.description ?? seoDescription,
+    // Route metadata replaces the layout's image. Keep the generated,
+    // per-slug file convention for case studies and reuse the profile
+    // card for the other sections.
+    ...(!path.startsWith("/projects/") && {
+      images: [{
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: `${profile.name} — ${profile.title}`,
+      }],
+    }),
+  };
   return {
     ...extra,
     alternates: { canonical: path },
     openGraph: {
       ...defaultMetadata.openGraph,
+      ...preview,
       ...(extra.openGraph ?? {}),
       url: path,
+    },
+    twitter: {
+      ...defaultMetadata.twitter,
+      ...preview,
+      ...extra.twitter,
     },
   };
 }

@@ -2,41 +2,37 @@
 
 import { useActionState, useState } from "react";
 import { submitContact, type ContactState } from "@/app/actions/contact";
+import { mailtoHref, validateContact } from "@/lib/contact";
 import { trackEvent } from "@/lib/analytics";
 
-const initial: ContactState | null = null;
-
-/** Client-side mirror of the server's validation rules, so feedback is
- * instant on blur and the server stays the source of truth on submit. */
-function validate(name: string, email: string, message: string) {
-  const errors: { name?: string; email?: string; message?: string } = {};
-  if (!name.trim()) errors.name = "Please enter your name.";
-  else if (name.trim().length > 120) errors.name = "Name is too long (max 120).";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-    errors.email = "Please enter a valid email.";
-  else if (email.trim().length > 200) errors.email = "Email is too long (max 200).";
-  if (message.trim().length < 10)
-    errors.message = "Please write a message of at least 10 characters.";
-  else if (message.length > 5000) errors.message = "Message is too long (max 5000).";
-  return errors;
-}
-
-type FieldErrors = ReturnType<typeof validate>;
+type FieldErrors = ReturnType<typeof validateContact>;
 
 const FIELD_BASE =
-  "w-full rounded-[var(--radius)] border bg-[var(--bg-3)] px-3 py-2 text-[var(--text)] transition-[border-color] duration-150 focus-visible:outline-2 focus-visible:outline-[var(--amber)]";
-const FIELD_OK = "border-[var(--border-2)]";
-const FIELD_BAD = "border-red-400/70";
+  "w-full scroll-mt-24 rounded-[var(--radius)] border bg-[var(--bg-3)] px-3 py-2 text-[var(--text)] transition-[border-color] duration-150 focus-visible:outline-2 focus-visible:outline-[var(--amber)]";
+const FIELD_OK = "border-[var(--text-dim)]";
+const FIELD_BAD = "border-[var(--error)]";
 
 export function ContactForm() {
-  const [state, action, pending] = useActionState(submitContact, initial);
-  // Mount time for the server's fill-time guard. Held in state so it survives
-  // re-renders (a ref-mutated uncontrolled input gets reset by React on the
-  // re-render that typing triggers) and rendered as a controlled value, which
-  // React keeps. React suppresses `value` hydration mismatches for inputs, so
-  // the small server/client clock delta is fine.
-  const [mountedAt] = useState(() => Date.now());
   const [values, setValues] = useState({ name: "", email: "", message: "" });
+  const [mountedAt] = useState(() => performance.now());
+  const [showResult, setShowResult] = useState(false);
+  const [result, action, pending] = useActionState(
+    async (_prev: ContactState | null, data: FormData): Promise<ContactState> => {
+      data.set("elapsed", String(performance.now() - mountedAt));
+      try {
+        return await submitContact(data);
+      } catch {
+        // A dropped connection may leave delivery uncertain. Preserve the draft.
+        return {
+          ok: false,
+          error: "Couldn’t confirm delivery. Try again or email me directly.",
+          mailto: mailtoHref(values.name, values.email, values.message),
+        };
+      }
+    },
+    null,
+  );
+  const state = showResult && !pending ? result : null;
   const [touched, setTouched] = useState<Record<"name" | "email" | "message", boolean>>({
     name: false,
     email: false,
@@ -44,12 +40,13 @@ export function ContactForm() {
   });
   const [attempted, setAttempted] = useState(false);
 
-  const errors = validate(values.name, values.email, values.message);
+  const errors = validateContact(values.name, values.email, values.message);
   const show = (field: keyof FieldErrors) =>
     (touched[field] || attempted) && errors[field] ? errors[field] : undefined;
   const hasClientErrors = Object.keys(errors).length > 0;
 
   const set = (field: keyof typeof values) => (value: string) => {
+    setShowResult(false);
     setValues((v) => ({ ...v, [field]: value }));
   };
   const blur = (field: keyof typeof values) => () =>
@@ -61,7 +58,7 @@ export function ContactForm() {
   return (
     <form
       action={action}
-      className="flex max-w-xl flex-col gap-4"
+      className="contact-form flex max-w-xl flex-col gap-4"
       noValidate
       onSubmit={(event) => {
         setAttempted(true);
@@ -71,14 +68,14 @@ export function ContactForm() {
         // blocked attempts are validation noise, not conversion intent.
         if (hasClientErrors) {
           event.preventDefault();
+          const field = Object.keys(errors)[0];
+          event.currentTarget.querySelector<HTMLElement>(`[name="${field}"]`)?.focus();
           return;
         }
+        setShowResult(true);
         trackEvent("contact_submit");
       }}
     >
-      {/* Mount time for the server's fill-time guard (see mountedAt above). */}
-      <input type="hidden" name="ts" value={mountedAt} />
-
       {/* Honeypot: off-screen, out of the a11y tree and not focusable. Bots
           that fill every named field trip here; humans never see it. */}
       <div
@@ -98,8 +95,11 @@ export function ContactForm() {
       <label className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
         Name
         <input
+          type="text"
           name="name"
           autoComplete="name"
+          required
+          readOnly={pending}
           value={values.name}
           onChange={(e) => set("name")(e.target.value)}
           onBlur={blur("name")}
@@ -108,7 +108,7 @@ export function ContactForm() {
           className={fieldCls("name")}
         />
         {show("name") ? (
-          <span id="contact-name-error" className="text-xs text-[var(--red)]">
+          <span id="contact-name-error" className="text-xs text-[var(--error)]">
             {errors.name}
           </span>
         ) : null}
@@ -120,6 +120,8 @@ export function ContactForm() {
           type="email"
           name="email"
           autoComplete="email"
+          required
+          readOnly={pending}
           value={values.email}
           onChange={(e) => set("email")(e.target.value)}
           onBlur={blur("email")}
@@ -128,7 +130,7 @@ export function ContactForm() {
           className={fieldCls("email")}
         />
         {show("email") ? (
-          <span id="contact-email-error" className="text-xs text-[var(--red)]">
+          <span id="contact-email-error" className="text-xs text-[var(--error)]">
             {errors.email}
           </span>
         ) : null}
@@ -139,6 +141,8 @@ export function ContactForm() {
         <textarea
           name="message"
           rows={6}
+          required
+          readOnly={pending}
           value={values.message}
           onChange={(e) => set("message")(e.target.value)}
           onBlur={blur("message")}
@@ -147,7 +151,7 @@ export function ContactForm() {
           className={fieldCls("message")}
         />
         {show("message") ? (
-          <span id="contact-message-error" className="text-xs text-[var(--red)]">
+          <span id="contact-message-error" className="text-xs text-[var(--error)]">
             {errors.message}
           </span>
         ) : null}
@@ -192,7 +196,7 @@ export function ContactForm() {
           </p>
         ) : null}
         {state && !state.ok ? (
-          <p className="flex flex-col gap-1 text-sm text-[var(--red)]">
+          <p className="flex flex-col gap-1 text-sm text-[var(--error)]">
             <span>{state.error}</span>
             {state.mailto ? (
               <a className="w-fit underline" href={state.mailto}>

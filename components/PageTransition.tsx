@@ -4,8 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { animate } from "motion";
 
-type Controls = ReturnType<typeof animate>;
-
 /** Direction of a route change, in iOS navigation-stack terms. */
 type Direction = "push" | "pop" | "lateral" | "none";
 
@@ -58,38 +56,28 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const ref = useRef<HTMLDivElement | null>(null);
   const prevPathRef = useRef<string | null>(null);
-  const controlsRef = useRef<Controls | null>(null);
 
   useIsomorphicLayoutEffect(() => {
     const prev = prevPathRef.current;
     prevPathRef.current = pathname;
     const el = ref.current;
-    if (!el || prev === null || prev === pathname) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || prev === pathname) return;
 
-    const direction = directionBetween(prev, pathname);
-    if (direction === "none") return;
-
-    // Journey bookkeeping (exported for EdgeSwipeBack): a move to a page
-    // already one below the top pops (the user went back); anything else
-    // pushes. Home transitions in from off-screen on first load (prev null
-    // returns early above), which correctly seeds the stack.
+    // A fresh document starts its own journey. Seed the first route too, so
+    // swiping back after following a filtered gallery link preserves it.
     try {
-      const arr: string[] = JSON.parse(
+      const arr: string[] = prev === null ? [] : JSON.parse(
         sessionStorage.getItem(JOURNEY_KEY) ?? "[]",
       );
       if (arr.length >= 2 && arr[arr.length - 2] === pathname) arr.pop();
       else arr.push(pathname);
       sessionStorage.setItem(JOURNEY_KEY, JSON.stringify(arr));
     } catch {
-      // Storage unavailable: EdgeSwipeBack falls back to a gallery push.
+      // Storage unavailable: EdgeSwipeBack falls back to the gallery.
     }
 
-    // Freeze document scroll for the transition, then measure. Locking the
-    // body (not <html>) preserves the scroll offset across browsers.
-    const scrollY0 = window.scrollY;
-    const lock = document.body;
-    lock.style.overflow = "hidden";
+    if (prev === null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const direction = directionBetween(prev, pathname);
     const width = window.innerWidth;
 
     const enter =
@@ -99,43 +87,24 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
           ? ENTER_POP * width
           : ENTER_LATERAL * width;
 
-    // Keep the scrolled region pinned under the nav while the page slides:
-    // shift the whole page up by the scroll offset, restore real scroll after.
-    const pinnedY = -scrollY0;
+    // The router owns vertical scroll restoration. Replaying a saved scroll
+    // position after a spring finishes would undo the user's next scroll.
     el.style.willChange = "transform";
-    el.style.transform = `translate3d(${enter}px, ${pinnedY}px, 0)`;
-
-    controlsRef.current?.stop();
     const controls = animate(
       el,
-      { x: 0, y: pinnedY },
+      { x: [enter, 0] },
       direction === "pop" ? SPRING_POP : SPRING_PUSH,
     );
-    controlsRef.current = controls;
-
+    let settled = false;
     const release = () => {
+      if (settled) return;
+      settled = true;
+      controls.stop();
       el.style.transform = "";
       el.style.willChange = "";
-      lock.style.overflow = "";
-      // Safeguard: pop returns to a page the user was scrolled in. `instant`
-      // bypasses the site's scroll-behavior: smooth.
-      if (direction === "pop") {
-        window.scrollTo({ top: scrollY0, behavior: "instant" });
-      }
     };
     void controls.finished.then(release, release);
-
-    // Background tabs throttle rAF, which would stall the spring and leave
-    // the scroll lock on. The watchdog frees the lock so the user is never
-    // stuck; if the clock resumes, `finished` re-runs release (idempotent).
-    const watchdog = window.setTimeout(release, 2000);
-
-    return () => {
-      window.clearTimeout(watchdog);
-      controls.stop();
-      release();
-      controlsRef.current = null;
-    };
+    return release;
   }, [pathname]);
 
   return (

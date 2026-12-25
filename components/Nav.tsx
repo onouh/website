@@ -34,9 +34,10 @@ const SPY_MAP: Record<string, { id: string; href: string }[]> = {
 
 export function Nav() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  // `closing` keeps the panel mounted through the wipe-out animation.
-  const [closing, setClosing] = useState(false);
+  const [menu, setMenu] = useState<"open" | "closing" | "closed">("closed");
+  const open = menu === "open";
+  const closing = menu === "closing";
+  const drawerVisible = open || closing;
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLUListElement | null>(null);
@@ -60,25 +61,42 @@ export function Nav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /** Close through the wipe-out: the panel stays mounted until its exit
-   * animation ends, then focus returns to the burger. */
-  const closeMenu = useCallback(() => {
-    setOpen((prevOpen) => {
-      if (!prevOpen) return false;
-      setClosing(true);
-      return false;
-    });
+  const finishClose = useCallback(() => {
+    setMenu("closed");
+    burgerRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const onPanelAnimationEnd = (event: React.AnimationEvent) => {
-    // animationend bubbles — only react to the panel's own wipe-out.
-    if (!closing || event.animationName !== "menu-wipe-out") return;
-    setClosing(false);
-    burgerRef.current?.focus({ preventScroll: true });
-  };
+  const closeMenu = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClose();
+    } else {
+      setMenu("closing");
+    }
+  }, [finishClose]);
+
+  // A canceled CSS animation never fires animationend.
+  useEffect(() => {
+    if (!closing) return;
+    const timeout = window.setTimeout(finishClose, 350);
+    return () => window.clearTimeout(timeout);
+  }, [closing, finishClose]);
+
+  useEffect(() => {
+    if (!drawerVisible) return;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const dismiss = () => {
+      if (desktop.matches) setMenu("closed");
+    };
+    desktop.addEventListener("change", dismiss);
+    window.addEventListener("popstate", finishClose);
+    return () => {
+      desktop.removeEventListener("change", dismiss);
+      window.removeEventListener("popstate", finishClose);
+    };
+  }, [drawerVisible, finishClose]);
 
   // Drawer lifecycle: scroll lock + focus trap + initial focus. The burger
-  // and the panel's links are the only focusables reachable while open.
+  // and other visible header controls stay inside the focus trap.
   useEffect(() => {
     if (!open) return;
     const root = headerRef.current;
@@ -120,21 +138,16 @@ export function Nav() {
 
   // Scroll lock for the drawer's lifetime (open through wipe-out).
   useEffect(() => {
-    if (!open && !closing) return;
+    if (!drawerVisible) return;
     const root = document.documentElement;
     const prev = root.style.overflow;
     root.style.overflow = "hidden";
     return () => {
       root.style.overflow = prev;
     };
-  }, [open, closing]);
+  }, [drawerVisible]);
 
-  // Outside-tap dismissal: any pointerdown that starts outside the header
-  // (backdrop taps included — it renders outside the header) closes the
-  // menu. Covers touch and mouse; pointerdown runs before the button's
-  // click-toggle, so a tap on the button closes-and-reopens, which the
-  // toggle then resolves to closed — net effect: outside taps dismiss,
-  // button taps toggle normally.
+  // The backdrop sits outside the header, so a tap there dismisses the menu.
   useEffect(() => {
     if (!open) return;
     const onPointerDownOutside = (event: PointerEvent) => {
@@ -144,8 +157,6 @@ export function Nav() {
     return () =>
       document.removeEventListener("pointerdown", onPointerDownOutside);
   }, [open, closeMenu]);
-
-  const drawerVisible = open || closing;
 
   return (
     <>
@@ -168,11 +179,13 @@ export function Nav() {
         >
           <Link
             href="/"
+            aria-label="ON_ — Omar Nouh home"
+            onNavigate={open ? closeMenu : undefined}
             className="font-[family-name:var(--font-jetbrains)] text-[0.9rem] tracking-wide text-[var(--amber)]"
           >
             ON_
           </Link>
-          <ul className="hidden list-none items-center gap-8 md:flex">
+          <ul className="hidden list-none items-center gap-4 md:flex lg:gap-8">
             {navItems.map((item) => {
               const state = stateFor(item.href);
               return (
@@ -200,11 +213,11 @@ export function Nav() {
             <ThemeToggle />
             <button
               ref={burgerRef}
-            type="button"
-            className="nav-burger inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--border-2)] text-[var(--text)] transition-transform duration-100 ease-out active:scale-95 md:hidden"
+              type="button"
+              className="nav-burger inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--border-2)] text-[var(--text)] transition-transform duration-100 ease-out active:scale-95 md:hidden"
               aria-expanded={open}
-              aria-controls="mobile-nav"
-              onClick={() => (open ? closeMenu() : setOpen(true))}
+              aria-controls={drawerVisible ? "mobile-nav" : undefined}
+              onClick={() => (open ? closeMenu() : setMenu("open"))}
             >
               <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
               <span aria-hidden className="flex flex-col gap-1.5">
@@ -225,7 +238,9 @@ export function Nav() {
             ref={panelRef}
             className="menu-panel flex flex-col gap-1 px-[var(--gutter)] py-4 md:hidden"
             data-closing={!open && closing ? "" : undefined}
-            onAnimationEnd={onPanelAnimationEnd}
+            onAnimationEnd={(event) => {
+              if (closing && event.animationName === "menu-wipe-out") finishClose();
+            }}
           >
             {navItems.map((item, index) => {
               const state = stateFor(item.href);

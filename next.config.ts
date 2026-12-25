@@ -17,7 +17,7 @@ const headers = [
       {
         key: "Permissions-Policy",
         value:
-          "camera=(), microphone=(), geolocation=(), interest-cohort=(), usb=(), magnetometer=(), gyroscope=(), accelerator=(), bluetooth=(), payment=(), sync-xhr=",
+          "camera=(), microphone=(), geolocation=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), bluetooth=(), payment=(), sync-xhr=()",
       },
       {
         key: "Cross-Origin-Opener-Policy",
@@ -62,7 +62,6 @@ const headers = [
             `base-uri ${CSP_SELF}`,
             `form-action ${CSP_SELF}`,
             `frame-ancestors 'none'`,
-            `upgrade-insecure-requests`,
           ].join("; ") +
           "; report-uri /api/csp-report",
       },

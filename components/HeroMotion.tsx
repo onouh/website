@@ -1,10 +1,11 @@
 "use client";
 
+import { useReducedMotion } from "@/components/useMediaQuery";
+
 import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useSpring,
 } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -72,7 +73,6 @@ export function HeroMotion({ children }: { children: ReactNode }) {
     };
   }, [mx, my, reduced]);
 
-  if (reduced) return <>{children}</>;
   return (
     <section
       ref={sectionRef}
@@ -81,7 +81,7 @@ export function HeroMotion({ children }: { children: ReactNode }) {
       <motion.div
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ background: spotlight }}
+        style={{ background: reduced ? "none" : spotlight }}
       />
       {children}
     </section>
@@ -126,9 +126,8 @@ export function Magnetic({
     return () => window.removeEventListener("pointermove", onMove);
   }, [x, y, reduced]);
 
-  if (reduced) return <span className={className}>{children}</span>;
   return (
-    <motion.span ref={ref} className={className} style={{ x, y }}>
+    <motion.span ref={ref} className={className} style={reduced ? undefined : { x, y }}>
       {children}
     </motion.span>
   );

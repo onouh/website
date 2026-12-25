@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrackedLink } from "@/components/TrackedLink";
 import { ContactForm } from "@/components/ContactForm";
 import { PageShell, SectionHeader } from "@/components/PageChrome";
 import { Reveal } from "@/components/motion";
@@ -17,17 +18,18 @@ export default function ContactPage() {
       <div className="grid gap-12 md:grid-cols-2">
         <Reveal>
           <p className="mb-6 text-[var(--text-mid)]">
-            Send a note through the form. If email sending is not configured on this
-            deployment, your message is validated and you can fall back to mailto.
+            Have a role or project in mind? Tell me what you’re building and how I can help.
           </p>
           <ul className="space-y-3">
             <li>
-              <a
+              <TrackedLink
+                event="email_click"
+                properties={{ placement: "contact" }}
                 className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
                 href={`mailto:${profile.email}`}
               >
                 {profile.email}
-              </a>
+              </TrackedLink>
             </li>
             {profile.phones.map((phone) => (
               <li key={phone.tel}>
@@ -41,14 +43,16 @@ export default function ContactPage() {
             ))}
             {profile.social.map((link) => (
               <li key={link.href}>
-                <a
+                <TrackedLink
+                  event="social_click"
+                  properties={{ network: link.label, placement: "contact" }}
                   className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
                 >
                   {link.short ?? link.label}
-                </a>
+                </TrackedLink>
               </li>
             ))}
           </ul>

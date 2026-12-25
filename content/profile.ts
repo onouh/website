@@ -34,7 +34,7 @@ export const profile: Profile = {
     {
       label: "LinkedIn",
       href: "https://linkedin.com/in/onouh",
-      short: "linkedin.com/onouh",
+      short: "linkedin.com/in/onouh",
     },
     {
       label: "GitHub",

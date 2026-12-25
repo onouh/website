@@ -1,11 +1,13 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "@/components/useMediaQuery";
+
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ProjectCard } from "@/components/ProjectCard";
 import { ProjectFilters } from "@/components/ProjectFilters";
-import { filterProjects, projects } from "@/content/projects";
+import { filterProjects, projectFilters, projects } from "@/content/projects";
 import type { ProjectFilterId } from "@/content/types";
 
 /** Label for the aria-live announcement — chips show short ids ("OS",
@@ -39,30 +41,12 @@ const EXIT = {
   transition: { duration: 0.22, ease: "easeIn" as const },
 };
 
-export function ProjectGallery({ initialFilter }: { initialFilter: ProjectFilterId | "all" }) {
+export function ProjectGallery() {
   const reduced = useReducedMotion();
-  const [active, setActive] = useState<ProjectFilterId | "all">(initialFilter);
-  // If the server render ever hands down a new filter (fresh document load),
-  // adopt it during render — React's documented alternative to a mount effect.
-  const [prevInitial, setPrevInitial] = useState(initialFilter);
-  if (initialFilter !== prevInitial) {
-    setPrevInitial(initialFilter);
-    setActive(initialFilter);
-  }
-
+  const filter = useSearchParams().get("filter");
+  const active = projectFilters.find(({ id }) => id === filter)?.id ?? "all";
   const list = filterProjects(active);
-
-  const select = (next: ProjectFilterId | "all") => {
-    setActive(next);
-    const href = next === "all" ? "/projects" : `/projects?filter=${next}`;
-    // Shallow history update: keeps filter links shareable without a server
-    // round-trip (Next.js App Router integrates history state with its router).
-    window.history.replaceState(null, "", href);
-  };
-
-  const chips = (
-    <ProjectFilters active={active} onNavigate={select} />
-  );
+  const chips = <ProjectFilters active={active} />;
 
   /** Result count announced on every filter change (and on mount, harmlessly
    * — SRs ignore the initial value of a live region that renders with the

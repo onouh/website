@@ -14,6 +14,7 @@
   --glow-2: rgba(47, 107, 255, 0.07);
   --blue: #2258d8;
   --red: #e11d2e;
+  --error: #b31529;
   --text: #05070c;
   --text-mid: #3d4a5c;
   --text-dim: #5d6673;
@@ -63,7 +64,8 @@
        real backgrounds (Lighthouse color-contrast): --quantum lands on
        --bg (#05070c), --blue on --bg-3 (#122038), --text-dim on --bg-3. */
     --quantum: #6b96ff;
-    --amber-dim: #1e4ecc;
+    --amber-dim: #90afff;
+    --error: #ff8790;
     --amber-glow: rgba(107, 150, 255, 0.08);
     --glow-2: rgba(47, 107, 255, 0.09);
     --blue: #82a5ff;
@@ -95,7 +97,8 @@
   --bg-2: #0a1628;
   --bg-3: #122038;
   --quantum: #6b96ff;
-  --amber-dim: #1e4ecc;
+  --amber-dim: #90afff;
+  --error: #ff8790;
   --amber-glow: rgba(107, 150, 255, 0.08);
   --blue: #82a5ff;
   --text: #f7f8fa;
@@ -224,7 +227,7 @@ body {
    must not lie about state). Touch feedback is covered by .btn:active. */
 @media (hover: hover) {
   .btn-primary:hover {
-    background: #f1283a;
+    background: #c4182a;
     transform: translateY(-1px);
   }
 }
@@ -285,25 +288,13 @@ body {
   mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 80%);
 }
 
-/* Featured carousel depth hierarchy (§12): the focused slide sits forward;
-   neighbors recede with a subtle scale + dim. State-driven, so CSS
-   transitions are fine here (the no-CSS-transitions rule targets
-   gesture-driven motion); during an active drag, inline styles from the
-   pointer handlers take over with transitions disabled. Same curve both
-   ways so dim and restore are mirror images (§7). */
 .carousel-slide {
-  transition:
-    transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* The dim is capped so the focused card's own meta text (chips, summary)
-   still clears WCAG AA 4.5:1 even at the deepest fade — depth must never
-   buy legibility debt (§16 Craft). 0.88 dim keeps the active slide's
-   composite text over 4.5:1 on its card background. */
+/* Scale alone gives depth without dimming the small card labels. */
 .carousel-slide[data-neighbor] {
   transform: scale(0.955);
-  opacity: 0.88;
 }
 
 /* ─── Geometry contract (shared with FeaturedCarousel.tsx) ─────────────
@@ -318,6 +309,15 @@ body {
 .carousel-slide {
   /* content box minus one peek inset per side */
   width: calc(100% - 2 * var(--peek));
+}
+
+.carousel-track {
+  /* Center the first real card even before the carousel mounts. */
+  transform: translateX(calc(3 * var(--peek) - 100% - 1.5rem));
+}
+
+.carousel-viewport {
+  overflow: clip;
 }
 
 .carousel-track[data-dragging] .carousel-slide {
@@ -368,7 +368,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carousel-progress {
+  .carousel-progress,
+  .carousel-auto-toggle {
     display: none;
   }
 }
@@ -415,18 +416,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carousel-slide {
-    transition: opacity 200ms ease;
-  }
-
   .carousel-slide[data-neighbor] {
     transform: none;
-  }
-
-  /* Reduced motion never auto-advances, so the control would be dead
-     chrome — hide it. */
-  .carousel-auto-toggle {
-    display: none;
   }
 }
 
@@ -462,7 +453,7 @@ body {
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: var(--border-2);
+  background: var(--text-dim);
   transition:
     width 200ms,
     height 200ms,
@@ -550,6 +541,9 @@ body {
 }
 
 .menu-panel {
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: menu-wipe-in 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
@@ -925,7 +919,7 @@ body {
    boot script (components/IntroCurtain.tsx) hides it instantly on repeat
    visits and under reduced motion by stamping <html data-curtain-done>.
    z-index sits above nav (50) and tooltips (60); pointer-events swallow
-   interaction during the ~1.5s typing + wipe. */
+   interaction during the typing and wipe. */
 #intro-curtain {
   position: fixed;
   inset: 0;
@@ -951,19 +945,13 @@ body {
   position: relative;
 }
 
-/* Typing choreography: each letter steps in at (0.45 + i × 0.18)s with an
-   instant steps() reveal (monospace terminal feel), and the caret — a
-   block starting over the first letter — hops one 1ch column per letter
-   (steps(3) on the same 0.99s clock, ending parked one column past the
-   underscore). After the last letter the caret blinks during the hold;
-   the panel wipes at 1.55s. All delays share one clock so typing, hold,
-   and wipe stay in lockstep. */
+/* Keep the first visit under a second, with one caret step per letter. */
 .intro-curtain-letter {
   display: inline-block;
   width: 1ch;
   opacity: 0;
   animation: intro-letter-in 1ms steps(1, end) forwards;
-  animation-delay: calc(0.45s + var(--letter-i) * 0.18s);
+  animation-delay: calc(0.06s + var(--letter-i) * 0.1s);
 }
 
 @keyframes intro-letter-in {
@@ -982,8 +970,8 @@ body {
   mix-blend-mode: difference;
   opacity: 0;
   animation:
-    intro-caret-ride 0.99s steps(3, end) 0.45s forwards,
-    intro-caret-blink 0.8s steps(2, start) 1.53s infinite;
+    intro-caret-ride 0.3s steps(3, end) 0.06s forwards,
+    intro-caret-blink 0.8s steps(2, start) 0.36s infinite;
 }
 
 /* One 1ch hop per letter (3 letters total), landing one full step past
@@ -1008,10 +996,6 @@ body {
   }
 }
 
-/* No JS (boot script never ran): the panel wipes itself via animation.
-   The wrapper keeps pointer-events until the panel finishes, then the
-   whole overlay collapses. Wipe starts after typing (0.45 + 3×0.18 +
-   ~0.45 hold ≈ 1.55s). */
 @keyframes intro-wipe {
   from {
     transform: translateY(0);
@@ -1023,7 +1007,7 @@ body {
 
 html:not([data-curtain-done]) .intro-curtain-panel {
   animation:
-    intro-wipe 0.7s cubic-bezier(0.76, 0, 0.24, 1) 1.55s forwards;
+    intro-wipe 0.45s cubic-bezier(0.76, 0, 0.24, 1) 0.45s forwards;
 }
 
 html:not([data-curtain-done]) #intro-curtain {
@@ -1046,21 +1030,49 @@ html[data-curtain-done] #intro-curtain {
   pointer-events: none;
 }
 
-/* Scroll lock while the curtain is up (first-visit path only — repeat
-   visits remove the node before paint, so nothing to lock). */
-html:not([data-curtain-done]) {
+/* Only lock the page when the script that releases the curtain ran. */
+html[data-curtain-js]:not([data-curtain-done]) {
   overflow: hidden;
 }
 
-html[data-curtain-done] {
-  overflow: visible;
+/* A page without JS still needs working navigation and readable content. */
+html:not([data-curtain-js]) .site-nav {
+  animation: none;
 }
 
-/* Hero choreography holds until the curtain lifts. The hold applies only
-   when JS is present ([data-curtain-js]) — a no-JS first visit gets the
-   CSS wipe and starts its entrances on the original schedule. Repeat
-   visits and reduced motion stamp data-curtain-done pre-paint, so
-   entrances run immediately there — same behavior as before this feature. */
+html:not([data-curtain-js]) [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html:not([data-curtain-js]) :is(#intro-curtain, .theme-toggle, .nav-burger, .contact-form, .featured-carousel > :not(.carousel-viewport)) {
+  display: none;
+}
+
+html:not([data-curtain-js]) .carousel-slide[data-neighbor] {
+  display: none;
+}
+
+html:not([data-curtain-js]) .carousel-track {
+  transform: translateX(var(--peek));
+}
+
+@media (width < 48rem) {
+  html:not([data-curtain-js]) .site-nav {
+    position: static;
+  }
+  html:not([data-curtain-js]) .site-nav nav,
+  html:not([data-curtain-js]) .site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  html:not([data-curtain-js]) main {
+    padding-top: 0;
+  }
+}
+
+/* Hold hero entrances only during a scripted first visit. */
 html[data-curtain-js]:not([data-curtain-done]) .animate-rise-in,
 html[data-curtain-js]:not([data-curtain-done]) .animate-fade-up,
 html[data-curtain-js]:not([data-curtain-done]) .hero-kicker-line {
@@ -1177,7 +1189,8 @@ html[data-curtain-js] .hero-kicker-line {
 
 /* Increased contrast: near-solid chrome, defined borders (§14) */
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  :root[data-theme="light"] {
     --border: rgba(10, 22, 40, 0.35);
     --border-2: rgba(10, 22, 40, 0.5);
     --nav-bg: rgba(247, 248, 250, 0.97);
@@ -1185,7 +1198,7 @@ html[data-curtain-js] .hero-kicker-line {
 }
 
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --border: rgba(255, 255, 255, 0.3);
     --border-2: rgba(255, 255, 255, 0.45);
     --nav-bg: rgba(5, 7, 12, 0.97);
@@ -1197,12 +1210,33 @@ html[data-curtain-js] .hero-kicker-line {
     scroll-behavior: auto;
   }
 
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-burger > span[aria-hidden] > span,
+  .carousel-dot::before,
+  .nav-link[data-active]::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .filter-chip[aria-current],
+  .related-chip[aria-current],
+  .mobile-nav-link[aria-current] {
+    text-decoration: underline;
   }
 }
 
@@ -1213,7 +1247,10 @@ html[data-curtain-js] .hero-kicker-line {
    strip every screen-only chrome: curtain, nav, footer, skip link,
    scroll-progress bar, download button. */
 @media print {
-  :root {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --quantum: #163ca3;
     /* Light values pinned directly: print can't run scripts, so the
        dark-theme attribute would still be present and tokens would
        invert to a page-wide ink trap. */

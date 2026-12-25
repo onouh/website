@@ -69,7 +69,7 @@ export default async function ProjectCaseStudyPage({
         </Link>
       </p>
       <p className="section-label">Case study</p>
-      <h1 className="mb-3 font-[family-name:var(--font-syne)] text-[clamp(1.75rem,3.5vw,2.75rem)] font-bold leading-[1.1] tracking-tight">
+      <h1 className="mb-3 wrap-anywhere font-[family-name:var(--font-syne)] text-[clamp(1.75rem,3.5vw,2.75rem)] font-bold leading-[1.1] tracking-tight">
         {project.name}
       </h1>
       <div className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-dim)]">
@@ -103,7 +103,7 @@ export default async function ProjectCaseStudyPage({
           {project.metrics.map((metric) => (
             <div
               key={metric.label}
-              className="flex flex-col items-center gap-1 bg-[var(--bg-2)] px-3 py-5 text-center"
+              className="flex min-w-0 flex-col items-center gap-1 bg-[var(--bg-2)] px-1.5 py-5 text-center wrap-anywhere sm:px-3"
             >
               <span className="font-[family-name:var(--font-syne)] text-2xl font-bold text-[var(--amber)]">
                 <CountUp value={metric.value} />

@@ -44,7 +44,7 @@ export default function HomePage() {
           <p className="animate-rise-in mb-10 max-w-[560px] text-[1.15rem] font-normal text-[var(--text-mid)] [animation-delay:0.35s] opacity-0">
             {profile.tagline}
           </p>
-          <div className="animate-fade-up flex flex-wrap gap-3 [animation-delay:0.5s] opacity-0">
+          <div className="animate-fade-up flex flex-wrap items-center gap-3 [animation-delay:0.5s] opacity-0">
             <Magnetic>
               <Link href="/contact" className="btn btn-primary">
                 Get in touch

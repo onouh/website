@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type {
   CSSProperties,
   FocusEvent,
@@ -11,7 +11,6 @@ import type {
 import { ProjectCard } from "@/components/ProjectCard";
 import type { Project } from "@/content/types";
 
-const GAP = 24;
 const DRAG_THRESHOLD = 10;
 const SWIPE_FRACTION = 0.18;
 const SWIPE_VELOCITY = 450;
@@ -25,7 +24,9 @@ function wrapIndex(index: number, count: number) {
 }
 
 function nearestWrap(target: number, current: number, count: number) {
-  return target + count * Math.round((current - target) / count);
+  const nearest = target + count * Math.round((current - target) / count);
+  // Only the first and last slides have clones.
+  return nearest < -1 || nearest > count ? target : nearest;
 }
 
 /** Read the current presentation value, including while a CSS transition is running. */
@@ -50,13 +51,13 @@ type Drag = {
   pointerId: number;
   startX: number;
   startTrackX: number;
-  base: number;
   step: number;
 };
 
 type AutoState = "idle" | "running" | "stopped";
 
 export function FeaturedCarousel({ projects }: { projects: Project[] }) {
+  const id = useId();
   const count = projects.length;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -69,7 +70,6 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     pointerId: -1,
     startX: 0,
     startTrackX: 0,
-    base: 0,
     step: 1,
   });
   const historyRef = useRef<{ x: number; t: number }[]>([]);
@@ -83,6 +83,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   const autoStateRef = useRef<AutoState>("idle");
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
+  const visibleRef = useRef(false);
   const [hidden, setHidden] = useState(false);
   const drivesRef = useRef(false);
   const autoEpochRef = useRef(0);
@@ -102,13 +103,14 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   );
 
   const geometry = useCallback(() => {
-    const viewport = viewportRef.current;
     const track = trackRef.current;
     const firstSlide = track?.querySelector<HTMLElement>(".carousel-slide");
-    const slideWidth = firstSlide?.offsetWidth ?? 0;
-    const step = slideWidth + GAP;
-    const base = viewport ? (viewport.clientWidth - slideWidth) / 2 : 0;
-    return { slideWidth, step, base };
+    if (!track || !firstSlide) return { step: 0, base: 0 };
+    // Slot -1 is the leading clone. Measure the track inside the gutters,
+    // and use layout widths so a neighbor's scale doesn't change the step.
+    const width = parseFloat(getComputedStyle(firstSlide).width);
+    const step = width + parseFloat(getComputedStyle(track).columnGap);
+    return { step, base: (track.clientWidth - width) / 2 - step };
   }, []);
 
   const xForIndex = useCallback(
@@ -194,7 +196,9 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       if (!track) return;
 
       stopMotion();
-      const index = requestedIndex;
+      const index = requestedIndex < -1 || requestedIndex > count
+        ? wrapIndex(requestedIndex, count)
+        : requestedIndex;
       const wrapped = wrapIndex(index, count);
       indexRef.current = index;
       setActive(wrapped);
@@ -238,6 +242,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     }
     if (
       autoStateRef.current !== "running" ||
+      !visibleRef.current ||
       pausedRef.current ||
       drivesRef.current ||
       document.hidden ||
@@ -268,31 +273,24 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) return;
       const viewport = viewportRef.current;
       const track = trackRef.current;
       if (!viewport || !track) return;
 
       stopMotion();
-      const { base, step } = geometry();
+      const { step } = geometry();
       dragRef.current = {
         active: true,
         pointerId: event.pointerId,
         startX: event.clientX,
         startTrackX: liveX(track),
-        base,
         step,
       };
       historyRef.current = [{ x: event.clientX, t: performance.now() }];
       draggedRef.current = false;
       track.style.transition = "none";
       releaseEndGesture();
-
-      try {
-        viewport.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic or non-capturable pointers still work inside the viewport.
-      }
 
       const endGesture = (pointerEvent: globalThis.PointerEvent) => {
         if (
@@ -318,7 +316,14 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       if (!drag.active || !track || event.pointerId !== drag.pointerId) return;
 
       const delta = event.clientX - drag.startX;
-      if (!draggedRef.current && Math.abs(delta) > DRAG_THRESHOLD) {
+      if (!draggedRef.current) {
+        if (Math.abs(delta) <= DRAG_THRESHOLD) return;
+        // Capturing on pointerdown steals the click from the card link.
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // The window listeners still settle a pointer released outside.
+        }
         draggedRef.current = true;
         stopAuto();
         track.dataset.dragging = "true";
@@ -348,6 +353,10 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       releaseEndGesture();
       delete track.dataset.dragging;
       track.style.transition = "none";
+      if (!draggedRef.current) {
+        goTo(indexRef.current);
+        return;
+      }
 
       const current = liveX(track);
       const delta = current - drag.startTrackX;
@@ -363,7 +372,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       const distanceThreshold = drag.step * SWIPE_FRACTION;
       const committed =
         Math.abs(delta) > distanceThreshold || Math.abs(velocity) > SWIPE_VELOCITY;
-      const direction = delta < 0 || velocity < 0 ? 1 : -1;
+      const direction = (Math.abs(delta) > distanceThreshold ? delta : velocity) < 0 ? 1 : -1;
       const target = committed ? indexRef.current + direction : indexRef.current;
       goTo(target);
     },
@@ -386,6 +395,8 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
       event.preventDefault();
+      // Keep focus off the outgoing link when the next slide becomes active.
+      event.currentTarget.focus({ preventScroll: true });
       stopAuto();
       const current = indexRef.current;
       if (event.key === "ArrowRight") goTo(current + 1);
@@ -398,7 +409,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
   const onClickCapture = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
-      if (draggedRef.current) {
+      if (draggedRef.current && event.detail !== 0) {
         event.preventDefault();
         event.stopPropagation();
         draggedRef.current = false;
@@ -428,7 +439,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       );
       if (!slide) return;
       const slot = Number(slide.dataset.slideIndex);
-      if (slot !== indexRef.current) {
+      if (slot !== indexRef.current && event.target.matches(":focus-visible")) {
         stopAuto();
         goTo(slot);
       }
@@ -443,6 +454,8 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
     const pinActive = () => {
       stopMotion();
+      indexRef.current = wrapIndex(indexRef.current, count);
+      setLogical(indexRef.current);
       setTrackX(track, xForIndex(indexRef.current));
       window.requestAnimationFrame(() => {
         if (trackRef.current === track) track.style.transition = "";
@@ -452,31 +465,25 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     observer.observe(viewport);
     pinActive();
     return () => observer.disconnect();
-  }, [setTrackX, stopMotion, xForIndex]);
+  }, [count, setTrackX, stopMotion, xForIndex]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onHoverIn = () => {
-      pausedRef.current = true;
-      setPaused(true);
+    let hovering = false;
+    let focused = false;
+    const syncPause = () => {
+      pausedRef.current = hovering || focused;
+      setPaused(pausedRef.current);
       syncAuto();
     };
-    const onHoverOut = () => {
-      pausedRef.current = false;
-      setPaused(false);
-      syncAuto();
-    };
-    const onFocusIn = () => {
-      pausedRef.current = true;
-      setPaused(true);
-      syncAuto();
-    };
+    const onHoverIn = () => { hovering = true; syncPause(); };
+    const onHoverOut = () => { hovering = false; syncPause(); };
+    const onFocusIn = () => { focused = true; syncPause(); };
     const onFocusOut = (event: globalThis.FocusEvent) => {
       if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
-      pausedRef.current = false;
-      setPaused(false);
-      syncAuto();
+      focused = false;
+      syncPause();
     };
     root.addEventListener("pointerenter", onHoverIn);
     root.addEventListener("pointerleave", onHoverOut);
@@ -492,33 +499,37 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport || reducedMotion()) return;
-    let onScreen = false;
+    if (!viewport) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateRotation = () => {
+      if (visibleRef.current && !media.matches && autoStateRef.current === "idle") {
+        setAuto("running");
+      }
+      syncAuto();
+    };
+    media.addEventListener("change", updateRotation);
     const observer = new IntersectionObserver(
       ([entry]) => {
-        onScreen = entry.isIntersecting;
-        if (onScreen && autoStateRef.current === "idle") setAuto("running");
-        if (!onScreen && timerRef.current !== null) {
-          window.clearTimeout(timerRef.current);
-          timerRef.current = null;
-        }
-        syncAuto();
+        visibleRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+        setHidden(document.hidden || !visibleRef.current);
+        updateRotation();
       },
       { threshold: 0.5 },
     );
     observer.observe(viewport);
     const onVisibility = () => {
-      setHidden(document.hidden);
+      setHidden(document.hidden || !visibleRef.current);
       syncAuto();
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       observer.disconnect();
+      media.removeEventListener("change", updateRotation);
       document.removeEventListener("visibilitychange", onVisibility);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = null;
     };
-  }, [reducedMotion, setAuto, syncAuto]);
+  }, [setAuto, syncAuto]);
 
   useEffect(
     () => () => {
@@ -552,19 +563,23 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   const dwellKey = `${active}:${dwell}`;
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="featured-carousel">
       <div
         ref={viewportRef}
         role="group"
         aria-roledescription="carousel"
         aria-label="Featured projects"
         tabIndex={0}
-        className="carousel-viewport -mx-[var(--gutter)] cursor-grab touch-pan-y overflow-hidden px-[var(--gutter)] py-2 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--quantum)] active:cursor-grabbing"
+        className="carousel-viewport -mx-[var(--gutter)] cursor-grab touch-pan-y px-[var(--gutter)] py-2 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--quantum)] active:cursor-grabbing"
         onPointerDown={onPointerDown}
+        onDragStart={(event) => event.preventDefault()}
         onPointerMove={onPointerMove}
         onPointerUp={settle}
         onPointerCancel={settle}
-        onLostPointerCapture={settle}
+        onLostPointerCapture={(event) => {
+          // Touch implicitly captures the original child until our drag starts.
+          if (event.target === event.currentTarget) settle(event);
+        }}
         onKeyDown={onKeyDown}
         onClickCapture={onClickCapture}
         onFocusCapture={onFocusCapture}
@@ -593,18 +608,19 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
               <div
                 key={key}
                 data-slide-index={slot}
-                role={real ? "group" : undefined}
+                id={real ? `${id}-slide-${slot}` : undefined}
+                role={real ? "tabpanel" : undefined}
                 aria-roledescription={real ? "slide" : undefined}
                 aria-label={
                   real ? `${slot + 1} of ${count}: ${project.name}` : undefined
                 }
-                aria-hidden={real ? undefined : true}
+                aria-hidden={!real || slot !== active}
                 className="carousel-slide shrink-0"
                 data-neighbor={focused ? undefined : ""}
               >
                 <ProjectCard
                   project={project}
-                  tabIndex={real && focused ? undefined : -1}
+                  tabIndex={real && slot === active ? undefined : -1}
                 />
               </div>
             );
@@ -627,9 +643,24 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
               key={project.slug}
               type="button"
               role="tab"
+              tabIndex={index === active ? 0 : -1}
+              aria-controls={`${id}-slide-${index}`}
               aria-selected={index === active}
               aria-label={`Go to slide ${index + 1}: ${project.name}`}
               className={`carousel-dot ${index === active ? "carousel-dot--active" : ""}`}
+              onKeyDown={(event) => {
+                const next = {
+                  ArrowLeft: wrapIndex(index - 1, count),
+                  ArrowRight: wrapIndex(index + 1, count),
+                  Home: 0,
+                  End: count - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                const dot = event.currentTarget.parentElement?.querySelectorAll("button")[next];
+                dot?.focus();
+                dot?.click();
+              }}
               onClick={() => {
                 stopAuto();
                 goTo(nearestWrap(index, indexRef.current, count));

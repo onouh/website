@@ -21,20 +21,33 @@ function useHeadingSpy(ids: string[]): string | null {
       // a heading settles at after a chip click. Anything else desyncs the
       // spy from what the user just clicked — a short section's successor
       // would already "cross" a 40%-of-viewport line at the anchor. */
-      const line = 137;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      const hash = window.location.hash.slice(1);
       let current: string | null = null;
       for (const id of list) {
         const el = document.getElementById(id);
         if (!el) continue;
-        // 136 = fixed nav (72) + sticky bar + breathing room.
-        if (el.getBoundingClientRect().top - 136 <= line) current = id;
-        else break;
+        const line = parseFloat(getComputedStyle(el).scrollMarginTop) + 1;
+        const top = el.getBoundingClientRect().top;
+        if (top <= line) current = id;
+        // At the end, a short section may never reach the sticky bar.
+        if (atEnd && id === hash && top >= line - 2) {
+          current = id;
+          break;
+        }
+        if (!atEnd && top > line) break;
       }
       setActive(current);
     };
     measure();
     window.addEventListener("scroll", measure, { passive: true });
-    return () => window.removeEventListener("scroll", measure);
+    window.addEventListener("hashchange", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("hashchange", measure);
+      window.removeEventListener("resize", measure);
+    };
   }, [key]);
 
   return active;

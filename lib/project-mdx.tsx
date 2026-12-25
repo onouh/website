@@ -30,13 +30,14 @@ function headingText(children: unknown): string {
 }
 
 const components: MDXComponents = {
+  a: (props) => <a className="text-[var(--amber)] underline underline-offset-4" {...props} />,
   h2: (props) => {
     const id = slugifyHeading(headingText(props.children));
     return (
       <h2
         id={id}
         // Scroll margin clears the fixed nav + sticky section bar.
-        className="mt-10 mb-3 scroll-mt-[136px] font-[family-name:var(--font-syne)] text-xl font-bold tracking-tight text-[var(--text)] first:mt-0"
+        className="mt-10 mb-3 scroll-mt-[148px] md:scroll-mt-[136px] font-[family-name:var(--font-syne)] text-xl font-bold tracking-tight text-[var(--text)] first:mt-0"
         {...props}
       />
     );

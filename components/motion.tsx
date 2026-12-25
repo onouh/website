@@ -1,42 +1,15 @@
 "use client";
 
+import { useReducedMotion } from "@/components/useMediaQuery";
+
 import {
   motion,
   useInView,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
 } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
-
-/** Plain-element counterpart so reduced motion keeps identical DOM shape. */
-function Tag({
-  as,
-  className,
-  children,
-}: {
-  as: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  switch (as) {
-    case "section":
-      return <section className={className}>{children}</section>;
-    case "li":
-      return <li className={className}>{children}</li>;
-    case "article":
-      return <article className={className}>{children}</article>;
-    case "span":
-      return <span className={className}>{children}</span>;
-    case "ul":
-      return <ul className={className}>{children}</ul>;
-    case "ol":
-      return <ol className={className}>{children}</ol>;
-    default:
-      return <div className={className}>{children}</div>;
-  }
-}
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
 /* ─── Shared tokens ─────────────────────────────────────────────────────
    One reveal vocabulary for the whole site: a short, decelerating rise
@@ -75,11 +48,12 @@ export function Reveal({
 }) {
   const enabled = useRevealEnabled();
   const MotionTag = motion[as];
-  if (!enabled) return <Tag as={as} className={className}>{children}</Tag>;
   return (
     <MotionTag
       className={className}
+      data-reveal=""
       initial="hidden"
+      animate={enabled ? undefined : "visible"}
       whileInView="visible"
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       variants={reveal}
@@ -106,11 +80,12 @@ export function RevealGroup({
 }) {
   const enabled = useRevealEnabled();
   const MotionTag = motion[as];
-  if (!enabled) return <Tag as={as} className={className}>{children}</Tag>;
   return (
     <MotionTag
       className={className}
+      data-reveal=""
       initial="hidden"
+      animate={enabled ? undefined : "visible"}
       whileInView="visible"
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       variants={{
@@ -133,11 +108,9 @@ export function RevealItem({
   className?: string;
   as?: "div" | "li" | "article" | "section" | "span";
 }) {
-  const enabled = useRevealEnabled();
   const MotionTag = motion[as];
-  if (!enabled) return <Tag as={as} className={className}>{children}</Tag>;
   return (
-    <MotionTag className={className} variants={reveal}>
+    <MotionTag data-reveal="" className={className} variants={reveal}>
       {children}
     </MotionTag>
   );
@@ -178,7 +151,7 @@ export function CountUp({
   const enabled = useRevealEnabled();
   const ref = useRef<HTMLSpanElement | null>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
-  const parsed = parseValue(value);
+  const parsed = useMemo(() => parseValue(value), [value]);
 
   useEffect(() => {
     if (!enabled || !inView || !parsed) return;
@@ -195,16 +168,17 @@ export function CountUp({
       if (progress < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [enabled, inView, parsed, duration]);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.textContent = value;
+    };
+  }, [enabled, inView, parsed, duration, value]);
 
   if (!parsed) return <span className={className}>{value}</span>;
-  const { prefix, core, decimals, suffix } = parsed;
-  const final = `${prefix}${core.toFixed(decimals)}${suffix}`;
   return (
     <span className={className}>
       <span ref={ref} aria-hidden>
-        {enabled ? `${prefix}${(0).toFixed(decimals)}${suffix}` : final}
+        {value}
       </span>
       {/* Screen readers get the stable final value, not the ticker. */}
       <span className="sr-only">{value}</span>
@@ -226,6 +200,7 @@ export function ScrollProgress() {
   });
 
   useEffect(() => {
+    if (reduced) return;
     const sync = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       scrollY.set(max > 0 ? window.scrollY / max : 0);
@@ -237,7 +212,7 @@ export function ScrollProgress() {
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
     };
-  }, [scrollY]);
+  }, [scrollY, reduced]);
 
   if (reduced) return null;
   return (

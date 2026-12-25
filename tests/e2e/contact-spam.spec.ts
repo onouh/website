@@ -6,8 +6,9 @@ import { join } from "node:path";
  * PLAN.md item 2: contact delivery truthfulness + spam guard.
  *
  * Every submit path must end in a truthful state:
- * - honeypot / too-fast  → acknowledged ("Message received."), never stored,
+ * - honeypot             → acknowledged ("Message received."), never stored,
  *   no mailto escape hatch (a bot learns nothing);
+ * - fast submission      → explicit retry hint, never silently discarded;
  * - human, no API key    → stored locally (dev convenience) with the mailto
  *   fallback offered — on serverless the same shape degrades to an honest
  *   error + mailto (the old code faked ok:true there);
@@ -66,36 +67,22 @@ test("honeypot submission is acknowledged but never stored", async ({
   expect(storedCount()).toBe(before);
 });
 
-test("too-fast submission (inside the 3s floor) is acknowledged but never stored", async ({
+test("a quick submission keeps the draft and asks for a retry without storing it", async ({
   page,
 }) => {
-  await page.goto("/contact");
-  await page.waitForLoadState("networkidle");
-  const before = storedCount();
-  // Fill and submit in one script, the way a bot would — the whole span from
-  // mount to submit stays under the server's MIN_FILL_MS floor.
-  await page.evaluate(() => {
-    const set = (selector: string, value: string) => {
-      const el = document.querySelector(selector) as
-        | HTMLInputElement
-        | HTMLTextAreaElement;
-      const proto =
-        el instanceof HTMLTextAreaElement
-          ? HTMLTextAreaElement.prototype
-          : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    };
-    set('input[name="name"]', "Instant Bot");
-    set('input[name="email"]', "instant@example.com");
-    set('textarea[name="message"]', "Submitted inside the fill-time window.");
-    (document.querySelector("form") as HTMLFormElement).requestSubmit();
+  // Freeze the form clock so a slow CI worker cannot accidentally pass the guard.
+  await page.addInitScript(() => {
+    Object.defineProperty(performance, "now", { value: () => 100 });
   });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/contact");
+  const before = storedCount();
+  await fillHumanForm(page);
+  await page.getByRole("button", { name: "Send message" }).click();
 
-  await expect(page.getByText("Message received.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open mail app" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("status")).toContainText("wait a few seconds");
+  await expect(page.getByLabel("Message")).toHaveValue(HUMAN.message);
+  await expect(page.getByRole("link", { name: "Open mail app" })).toHaveCount(0);
   expect(storedCount()).toBe(before);
 });
 
@@ -119,6 +106,8 @@ test("human-paced submission is stored and offers the mailto fallback", async ({
     page.getByRole("link", { name: "Open mail app" }),
   ).toBeVisible();
   expect(storedCount()).toBe(before + 1);
+  await page.getByLabel("Message").fill("A different draft.");
+  await expect(page.getByRole("status")).toBeEmpty();
 });
 
 test("invalid submit is blocked client-side before any delivery attempt", async ({
@@ -130,5 +119,19 @@ test("invalid submit is blocked client-side before any delivery attempt", async 
   await page.getByRole("button", { name: "Send message" }).click();
 
   await expect(page.getByText("Please enter your name.")).toBeVisible();
+  await expect(page.locator('input[name="name"]')).toBeFocused();
   expect(storedCount()).toBe(before);
+});
+
+test("a network failure preserves the draft and offers a prefilled email", async ({ page }) => {
+  await page.route("**/contact", (route) => route.request().method() === "POST"
+    ? route.abort("failed")
+    : route.continue());
+  await page.goto("/contact");
+  await fillHumanForm(page);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("status")).toContainText("confirm delivery");
+  await expect(page.getByLabel("Message")).toHaveValue(HUMAN.message);
+  const href = await page.getByRole("link", { name: "Email instead" }).getAttribute("href");
+  expect(new URL(href!).searchParams.get("body")).toContain(HUMAN.message);
 });

@@ -92,6 +92,10 @@ test("every route self-canonicalizes with matching og:url and site_name", async 
       .locator('meta[property="og:site_name"]')
       .getAttribute("content");
     expect(siteName, `${route} og:site_name`).toBeTruthy();
+    for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+      const image = await page.locator(selector).getAttribute("content");
+      expect(new URL(image!).pathname).toBe("/opengraph-image");
+    }
   }
 });
 

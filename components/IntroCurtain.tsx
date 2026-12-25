@@ -10,9 +10,7 @@
  * - Every later load (and reduced motion): the inline boot script stamps
  *   data-curtain-done before first paint — CSS hides the curtain instantly,
  *   zero flicker, zero cost.
- * - No JS: boot never marks [data-curtain-js], so hero entrances are NOT
- *   held; the panel runs its typing + wipe via pure-CSS animation and the
- *   overlay collapses via animation-delayed display:none.
+ * - Without JS, CSS hides the curtain and shows the static content.
  *
  * IMPORTANT: the curtain NODE is never removed from the DOM — scripts only
  * stamp attributes. Removing it pre-hydration would desync React's tree
@@ -23,7 +21,17 @@
 /** Boot: runs pre-paint inside the curtain node. Applies the persisted
  * theme before first paint (no flash), marks JS presence, then stamps done
  * (CSS hides the curtain) on repeat visits / reduced motion. */
-const BOOT_SNIPPET = `try{var d=document.documentElement;var t=localStorage.getItem("theme");if(t==="dark"||t==="light"){d.setAttribute("data-theme",t);}d.setAttribute("data-curtain-js","");if(sessionStorage.getItem("intro-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches){d.setAttribute("data-curtain-done","");}}catch(e){}`;
+const BOOT_SNIPPET = `(function(){
+  var d=document.documentElement;
+  d.setAttribute("data-curtain-js","");
+  var skip=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try {
+    var t=localStorage.getItem("theme");
+    if(t==="dark"||t==="light")d.setAttribute("data-theme",t);
+    skip=skip||sessionStorage.getItem("intro-seen");
+  } catch(e) { skip=true; }
+  if(skip)d.setAttribute("data-curtain-done","");
+})();`;
 
 /** Finish: first visit only — when the wipe ends (or a stalled animation
  * clock trips the fallback), release the page and remember the visit. */

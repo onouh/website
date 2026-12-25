@@ -25,6 +25,7 @@ type Probe = {
   fullDepthCount: number;
   fullDepthIsClone: boolean;
   trackX: number;
+  centerOffset: number;
   animating: number;
 };
 
@@ -38,7 +39,10 @@ async function probe(page: Page): Promise<Probe> {
       const slides = [...track.querySelectorAll(".carousel-slide")];
       const full = slides.filter((s) => !s.hasAttribute("data-neighbor"));
       const trackRect = track.getBoundingClientRect();
+      const box = full[0].getBoundingClientRect();
+      const viewport = track.parentElement.getBoundingClientRect();
       return {
+        centerOffset: Math.abs((box.left + box.right - viewport.left - viewport.right) / 2),
         selectedDot: sel,
         selectedLabel: sel >= 0 ? dots[sel].getAttribute("aria-label") : null,
         focusedLabel: full.length === 1 ? full[0].getAttribute("aria-label") : null,
@@ -78,6 +82,7 @@ async function assertLandedOn(page: Page, dotIndex: number, name: string) {
   // Dot label: "Go to slide N: Name" · Slide label: "N of <count>: Name"
   const dotName = p.selectedLabel?.replace(/^Go to slide \d+: /, "") ?? null;
   const slideName = p.focusedLabel?.replace(/^\d+ of \d+: /, "") ?? null;
+  expect(p.centerOffset, `${name}: active slide is centered`).toBeLessThan(2);
   expect(p.animating, `${name}: strip settled`).toBe(0);
   expect(p.selectedDot, `${name}: dot ${dotIndex} selected`).toBe(dotIndex);
   expect(p.fullDepthCount, `${name}: exactly one full-depth slide`).toBe(1);

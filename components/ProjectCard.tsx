@@ -88,26 +88,23 @@ export function ProjectCard({
           </span>
         ))}
       </div>
-      {project.repo ? (
-        <span
-          aria-hidden
-          className="inline-flex items-center gap-1.5 font-[family-name:var(--font-jetbrains)] text-[0.72rem] text-[var(--text-dim)] transition-colors group-hover:text-[var(--amber)]"
+      <span
+        aria-hidden
+        className="inline-flex items-center gap-1.5 font-[family-name:var(--font-jetbrains)] text-[0.72rem] text-[var(--text-dim)] transition-colors group-hover:text-[var(--amber)]"
+      >
+        Read case study
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-3 w-3"
         >
-          GitHub
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-3 w-3"
-          >
-            <path d="M7 17 17 7" />
-            <path d="M9 7h8v8" />
-          </svg>
-        </span>
-      ) : null}
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      </span>
     </Link>
   );
 }

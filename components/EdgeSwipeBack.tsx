@@ -45,7 +45,6 @@ const COMMIT_VELOCITY = 500;
 type Controls = ReturnType<typeof animate>;
 
 interface GestureState {
-  pending: boolean;
   active: boolean;
   pointerId: number;
   startX: number;
@@ -53,7 +52,6 @@ interface GestureState {
   /** Track x at grab time — grabs from the live value, even mid-flight (§3). */
   grabX: number;
   width: number;
-  pinnedY: number;
   history: { x: number; t: number }[];
 }
 
@@ -87,7 +85,6 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
   const finishTo = useCallback(
     (
       x: number,
-      pinnedY: number,
       spring: typeof SPRING_COMMIT,
       velocity: number,
       after?: () => void,
@@ -100,7 +97,7 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
       controlsRef.current?.stop();
       const controls = animate(
         el,
-        { x, y: pinnedY },
+        { x },
         { ...spring, velocity },
       );
       controlsRef.current = controls;
@@ -108,13 +105,14 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
       const done = () => {
         if (settled) return;
         settled = true;
-        if (controlsRef.current === controls) controlsRef.current = null;
-        if (after) {
-          after();
-        } else {
-          el.style.transform = "";
-          releaseDocument();
-        }
+        if (controlsRef.current !== controls) return;
+        controlsRef.current = null;
+        controls.stop();
+        // A history pop can stay on this page (e.g. a section hash).
+        // Never leave the case study translated out of view.
+        el.style.transform = "";
+        releaseDocument();
+        after?.();
       };
       void controls.finished.then(done, done);
       // Stalled-clock watchdog (throttled rAF): never strand the scroll lock.
@@ -130,9 +128,7 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
       releaseDocument();
       return;
     }
-    const pinnedY = g.pinnedY;
-    finishTo(g.width + 40, pinnedY, SPRING_COMMIT, 0, () => {
-      releaseDocument();
+    finishTo(g.width + 40, SPRING_COMMIT, 0, () => {
       let journey: string[] = [];
       try {
         journey = JSON.parse(sessionStorage.getItem(JOURNEY_KEY) ?? "[]");
@@ -150,28 +146,25 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
       releaseDocument();
       return;
     }
-    finishTo(0, g.pinnedY, SPRING_CANCEL, 0);
+    finishTo(0, SPRING_CANCEL, 0);
   }, [finishTo, releaseDocument]);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
     const onTouchStart = (event: TouchEvent) => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       if (event.touches.length !== 1 || gesture.current) return;
       const touch = event.touches[0];
       if (touch.clientX > EDGE_ZONE) return;
       // Edge origins on the page surface only — never the fixed nav.
       const target = event.target as HTMLElement | null;
-      if (target?.closest("header")) return;
+      if (!ref.current?.closest("section")?.contains(target) || target?.closest("nav")) return;
       gesture.current = {
-        pending: true,
         active: false,
         pointerId: touch.identifier,
         startX: touch.clientX,
         startY: touch.clientY,
         grabX: 0,
         width: window.innerWidth,
-        pinnedY: 0,
         history: [],
       };
     };
@@ -193,13 +186,11 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
           return;
         }
         if (dx <= INTENT_PX) return; // not yet a back gesture
-        // Activate: freeze scroll, pin content under the nav, and grab from
-        // the live position (a mid-flight re-grab continues seamlessly, §3).
+        // Leave vertical scroll in place and pick up any in-flight slide.
         controlsRef.current?.stop();
         controlsRef.current = null;
         g.active = true;
         g.grabX = Math.max(0, liveX(el));
-        g.pinnedY = -window.scrollY;
         document.body.style.overflow = "hidden";
         el.style.willChange = "transform";
         el.style.boxShadow = "-24px 0 48px -24px rgba(0,0,0,0.35)";
@@ -211,7 +202,7 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
       g.history.push({ x: touch.clientX, t: performance.now() });
       const cutoff = performance.now() - 120;
       while (g.history.length > 2 && g.history[0].t < cutoff) g.history.shift();
-      el.style.transform = `translate3d(${x}px, ${g.pinnedY}px, 0)`;
+      el.style.transform = `translate3d(${x}px, 0, 0)`;
     };
 
     const onTouchEnd = (event: TouchEvent) => {
@@ -273,7 +264,7 @@ export function EdgeSwipeBack({ children }: { children: React.ReactNode }) {
   }, [cancel, commit, releaseDocument]);
 
   return (
-    <div ref={ref} className="touch-pan-y">
+    <div ref={ref}>
       {children}
     </div>
   );

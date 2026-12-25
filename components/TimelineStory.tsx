@@ -4,11 +4,13 @@ import { useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
 } from "motion/react";
+import { useMediaQuery } from "@/components/useMediaQuery";
+import { SectionHeader } from "@/components/PageChrome";
+import { Timeline } from "@/components/Timeline";
 import type { ExperienceItem } from "@/content/types";
 
 /**
@@ -169,10 +171,20 @@ function StoryTick({
 }
 
 export function TimelineStory({ items }: { items: ExperienceItem[] }) {
-  const reduced = useReducedMotion();
+  const enabled = useMediaQuery(
+    "(pointer: fine) and (min-width: 48rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference)",
+  );
+  if (enabled) return <PinnedStory items={items} />;
+  return (
+    <>
+      <SectionHeader index="03" label="Experience" title="Where I've Worked" />
+      <Timeline items={items} />
+    </>
+  );
+}
+
+function PinnedStory({ items }: { items: ExperienceItem[] }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  // useScroll must run unconditionally (hooks before any return); the
-  // reduced-motion branch below simply doesn't render the stage.
   const { scrollYProgress } = useScroll({
     target: stageRef,
     offset: ["start start", "end end"],
@@ -188,10 +200,6 @@ export function TimelineStory({ items }: { items: ExperienceItem[] }) {
 
   // Timeline hairline fill.
   const barScale = useTransform(scrollYProgress, [0, 1], [0.001, 1]);
-
-  if (reduced) {
-    return <TimelineFallback items={items} />;
-  }
 
   return (
     <div
@@ -260,41 +268,5 @@ export function TimelineStory({ items }: { items: ExperienceItem[] }) {
           pin releases exactly when the bar completes. */}
       <div className="story-length" aria-hidden />
     </div>
-  );
-}
-
-/** The stacked timeline — the fallback everyone gets on touch/reduced
- * motion, unchanged from production. */
-export function TimelineFallback({ items }: { items: ExperienceItem[] }) {
-  return (
-    <ol className="relative m-0 list-none p-0 before:absolute before:top-2 before:bottom-0 before:left-0 before:w-px before:bg-[var(--border-2)]">
-      {items.map((item) => (
-        <li
-          key={`${item.company}-${item.date}`}
-          className="relative mb-12 pl-10 last:mb-0"
-        >
-          <span
-            aria-hidden
-            className="absolute top-2 left-[-5px] h-[11px] w-[11px] rounded-full border-2 border-[var(--bg-2)] bg-[var(--amber)] shadow-[0_0_0_3px_rgba(47,107,255,0.15)]"
-          />
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-[family-name:var(--font-jetbrains)] text-xs tracking-wide text-[var(--amber)]">
-              {item.company}
-            </span>
-            <span className="font-[family-name:var(--font-jetbrains)] text-xs text-[var(--text-dim)]">
-              {item.date}
-            </span>
-          </div>
-          <h2 className="mb-3 font-[family-name:var(--font-syne)] text-lg font-semibold text-[var(--text)]">
-            {item.role}
-          </h2>
-          <ul className="m-0 list-disc space-y-2 pl-5 text-[0.9rem] leading-relaxed text-[var(--text-mid)]">
-            {item.bullets.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
   );
 }
