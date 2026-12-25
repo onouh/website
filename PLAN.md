@@ -22,7 +22,8 @@ Item 13 stays a stretch goal — cut it first when a week goes sideways.
 - [ ] Set `NEXT_PUBLIC_SITE_URL` — sitemap, robots, OG and future canonicals all flow from `getSiteUrl()`.
 - [x] Verify prod secrets: `RESEND_API_KEY` set on the Vercel project 2026-09-09
       (production, Sensitive — values marked Sensitive can't be pulled to local .env);
-      `CONTACT_TO_EMAIL` intentionally unset — the action falls back to `profile.email`.
+      Production now sets `CONTACT_TO_EMAIL` to the Resend account inbox so the
+      default sender can deliver while public links use `profile.email`.
 - [x] Send one real contact submission end-to-end and confirm the email lands.
       ✓ 2026-09-09 — one labeled test submission through the production form action
       returned the Resend success path ("Message sent. I'll get back to you.").

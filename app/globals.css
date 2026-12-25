@@ -1329,7 +1329,7 @@ html[data-curtain-js] .hero-kicker-line {
     word-break: break-all;
   }
 
-  a[href^="mailto:"]::after {
+  a[href^="mailto:"]:not(.resume-email)::after {
     content: " (" attr(href) ")";
     font-size: 8.5pt;
     color: #333333;

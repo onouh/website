@@ -1,4 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
+import { profile } from "../../content/profile";
+
+test("public contact links match the profile on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const mail = `mailto:${profile.email}`;
+  for (const route of ["/contact", "/about", "/resume"]) {
+    await page.goto(route);
+    await expect(page.locator(`footer a[href="${mail}"]`)).toHaveCount(1);
+    await expect(page.locator(`main a[href="${mail}"]`)).toHaveText(profile.email);
+    const phones = page.locator('main a[href^="tel:"]');
+    await expect(phones).toHaveText(profile.phones.map((phone) => phone.display));
+    for (const [index, phone] of profile.phones.entries()) {
+      await expect(phones.nth(index)).toHaveAttribute("href", `tel:${phone.tel}`);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});
 
 test.describe("reduced motion", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -45,9 +62,18 @@ test.describe("reduced motion", () => {
     await expect(page).toHaveURL(/\/projects\/oracle$/);
   });
 
-  test("filter links preserve results on Back, Forward and reload", async ({ page }) => {
+  test("filter links preserve results on Back, Forward and reload", async ({ page, browserName }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
+    // WebKit can report cancelled prefetches as page errors on a hard reload.
+    const prefetches = new Set<Request>();
+    if (browserName === "webkit") {
+      page.on("request", request => {
+        if (request.headers()["next-router-prefetch"]) prefetches.add(request);
+      });
+      page.on("requestfinished", request => prefetches.delete(request));
+      page.on("requestfailed", request => prefetches.delete(request));
+    }
     await page.goto("/projects?filter=os");
     const filters = page.getByRole("group", { name: "Filter projects" });
     const cards = page.locator("main a[href^='/projects/']");
@@ -60,8 +86,10 @@ test.describe("reduced motion", () => {
     await expect(cards).toHaveCount(1);
     await page.goForward();
     await expect(cards).toHaveCount(2);
+    await expect.poll(() => prefetches.size).toBe(0);
     await page.reload();
     await expect(cards).toHaveCount(2);
+    await expect(filters.getByText("ML", { exact: true })).toHaveAttribute("aria-current", "true");
     expect(errors).toEqual([]);
   });
 });

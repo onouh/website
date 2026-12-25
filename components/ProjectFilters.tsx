@@ -23,6 +23,7 @@ export function ProjectFilters({
           <Link
             key={item.id}
             href={href}
+            prefetch={false}
             scroll={false}
             onNavigate={(event) => {
               // Keep modified clicks native and share one URL state with Back/Forward.

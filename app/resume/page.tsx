@@ -114,10 +114,26 @@ export default function ResumePage() {
         <p className="text-sm text-[var(--text-mid)]">
           {profile.languages.map((l) => `${l.name} (${l.level})`).join(" · ")}
         </p>
-        <p className="mt-6 font-[family-name:var(--font-jetbrains)] text-xs text-[var(--text-dim)]">
-          {profile.email} · {profile.phones.map((p) => p.display).join(" · ")} ·{" "}
-          {profile.location}
-        </p>
+        <ul aria-label="Contact details" className="mt-6 flex flex-wrap gap-x-5 gap-y-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)]">
+          <li>
+            <TrackedLink
+              href={`mailto:${profile.email}`}
+              event="email_click"
+              properties={{ placement: "resume" }}
+              className="resume-email hover:text-[var(--amber)]"
+            >
+              {profile.email}
+            </TrackedLink>
+          </li>
+          {profile.phones.map((phone) => (
+            <li key={phone.tel}>
+              <a href={`tel:${phone.tel}`} className="whitespace-nowrap hover:text-[var(--amber)]">
+                {phone.display}
+              </a>
+            </li>
+          ))}
+          <li>{profile.location}</li>
+        </ul>
       </section>
     </PageShell>
   );

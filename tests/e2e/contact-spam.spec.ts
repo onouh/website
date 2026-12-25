@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { profile } from "../../content/profile";
 
 /**
  * PLAN.md item 2: contact delivery truthfulness + spam guard.
@@ -133,5 +134,6 @@ test("a network failure preserves the draft and offers a prefilled email", async
   await expect(page.getByRole("status")).toContainText("confirm delivery");
   await expect(page.getByLabel("Message")).toHaveValue(HUMAN.message);
   const href = await page.getByRole("link", { name: "Email instead" }).getAttribute("href");
+  expect(new URL(href!).pathname).toBe(profile.email);
   expect(new URL(href!).searchParams.get("body")).toContain(HUMAN.message);
 });
