@@ -10,6 +10,8 @@ export type SocialLink = {
 };
 
 export type Phone = {
+  region: "USA" | "EG";
+  location: string;
   display: string;
   tel: string;
 };
@@ -29,7 +31,6 @@ export type Profile = {
   firstName: string;
   lastName: string;
   title: string;
-  location: string;
   email: string;
   secondaryEmail: string;
   phones: Phone[];

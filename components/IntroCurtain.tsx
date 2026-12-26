@@ -28,6 +28,7 @@ const BOOT_SNIPPET = `(function(){
   try {
     var t=localStorage.getItem("theme");
     if(t==="dark"||t==="light")d.setAttribute("data-theme",t);
+    if(localStorage.getItem("contact-region")==="USA")d.dataset.region="USA";
     skip=skip||sessionStorage.getItem("intro-seen");
   } catch(e) { skip=true; }
   if(skip)d.setAttribute("data-curtain-done","");

@@ -6,12 +6,21 @@ export const profile: Profile = {
   firstName: "Omar",
   lastName: "Nouh",
   title: "CS & AI Engineering",
-  location: "Cairo, Egypt",
   email: "omaranouh1@gmail.com",
   secondaryEmail: "onouh7@gmail.com",
   phones: [
-    { display: "+1 (503) 506-5006", tel: "+15035065006" },
-    { display: "+20 (120) 006-3055", tel: "+201200063055" },
+    {
+      region: "USA",
+      location: "Providence, Rhode Island",
+      display: "+1 (503) 506-5006",
+      tel: "+15035065006",
+    },
+    {
+      region: "EG",
+      location: "Cairo, Egypt",
+      display: "+20 (120) 006-3055",
+      tel: "+201200063055",
+    },
   ],
   tagline:
     "Third-year Computer and Artificial Intelligence Engineering student focused on cross-stack development, from hardware architecture to scalable software.",

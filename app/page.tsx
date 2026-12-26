@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { LocationName } from "@/components/ContactDetails";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { HeroMotion, Magnetic } from "@/components/HeroMotion";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -33,7 +34,7 @@ export default function HomePage() {
               aria-hidden
               className="hero-kicker-line inline-block h-px w-6 bg-[var(--amber)]"
             />
-            {profile.title} · {profile.location}
+            <span>{profile.title} · <LocationName /></span>
           </p>
           <h1 className="animate-rise-in mb-4 font-[family-name:var(--font-syne)] text-[clamp(3rem,7vw,5.5rem)] leading-none font-bold tracking-[-0.045em] [animation-delay:0.2s] opacity-0">
             {profile.firstName}

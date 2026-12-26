@@ -1,3 +1,4 @@
+import { ContactDetails } from "@/components/ContactDetails";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell, SectionHeader } from "@/components/PageChrome";
@@ -156,27 +157,8 @@ export default function AboutPage() {
           <h2 className="mb-4 font-[family-name:var(--font-syne)] text-lg font-semibold text-[var(--text)]">
             Direct channels
           </h2>
-          <ul className="space-y-2.5">
-            <li>
-              <a
-                className="inline-flex items-center gap-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
-                href={`mailto:${profile.email}`}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
-                {profile.email}
-              </a>
-            </li>
-            {profile.phones.map((phone) => (
-              <li key={phone.tel}>
-                <a
-                  className="inline-flex items-center gap-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
-                  href={`tel:${phone.tel}`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
-                  {phone.display}
-                </a>
-              </li>
-            ))}
+          <ul aria-label="Contact details" className="space-y-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)]">
+            <ContactDetails placement="about" />
             {profile.social.map((link) => (
               <li key={link.href}>
                 <a
@@ -185,7 +167,6 @@ export default function AboutPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
                   {link.short ?? link.label}
                 </a>
               </li>

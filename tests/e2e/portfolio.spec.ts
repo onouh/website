@@ -3,25 +3,53 @@ import { profile } from "../../content/profile";
 
 test("public contact links match the profile on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  const mail = `mailto:${profile.email}`;
   for (const route of ["/contact", "/about", "/resume"]) {
     await page.goto(route);
-    await expect(page.locator(`footer a[href="${mail}"]`)).toHaveCount(1);
-    await expect(page.locator(`main a[href="${mail}"]`)).toHaveText(profile.email);
-    if (route === "/contact") {
-      await expect(page.locator('main a[href^="mailto:"]')).toHaveText([
-        profile.email,
-        profile.secondaryEmail,
-      ]);
-      await expect(page.locator(`main a[href="mailto:${profile.secondaryEmail}"]`)).toBeVisible();
+    for (const phone of profile.phones) {
+      const choice = page.getByRole("radio", { name: new RegExp(`^${phone.region}`) });
+      await choice.check();
+      await expect(choice).toBeChecked();
+      if (route === "/resume") {
+        const file = phone.region === "USA" ? "/omar-nouh-resume-usa.pdf" : "/omar-nouh-resume.pdf";
+        await expect(page.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", file);
+        const pdf = await page.request.get(file);
+        expect(pdf.status()).toBe(200);
+        expect(pdf.headers()["content-type"]).toContain("application/pdf");
+      }
+      for (const area of ["main", "footer"]) {
+        const links = page.locator(area);
+        await expect(links.locator('a[href^="tel:"]:visible')).toHaveText([phone.display]);
+        await expect(links.locator('a[href^="tel:"]:visible')).toHaveAttribute("href", `tel:${phone.tel}`);
+        await expect(links.getByText(phone.location, { exact: true })).toBeVisible();
+        for (const address of [profile.email, profile.secondaryEmail]) {
+          await expect(links.locator(`a[href="mailto:${address}"]`)).toBeVisible();
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     }
-    const phones = page.locator('main a[href^="tel:"]');
-    await expect(phones).toHaveText(profile.phones.map((phone) => phone.display));
-    for (const [index, phone] of profile.phones.entries()) {
-      await expect(phones.nth(index)).toHaveAttribute("href", `tel:${phone.tel}`);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
+});
+
+test("location follows navigation and reload without clearing a contact draft", async ({ page }) => {
+  await page.goto("/");
+  const usa = page.getByRole("radio", { name: /^USA/ });
+  const eg = page.getByRole("radio", { name: /^EG/ });
+  await expect(eg).toBeChecked();
+  await eg.press("ArrowLeft");
+  await expect(usa).toBeChecked();
+  await expect(page.getByRole("main").getByText("Providence, Rhode Island", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Get in touch", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(usa).toBeChecked();
+  await page.reload();
+  await expect(usa).toBeChecked();
+  const message = page.getByLabel("Message");
+  await message.fill("Draft to keep when switching contacts.");
+  await eg.check();
+  await expect(page.locator('main a[href^="tel:"]:visible')).toHaveAttribute("href", "tel:+201200063055");
+  await expect(message).toHaveValue("Draft to keep when switching contacts.");
+  await page.reload();
+  await expect(eg).toBeChecked();
 });
 
 test.describe("reduced motion", () => {
@@ -134,6 +162,8 @@ test.describe("static HTML", () => {
     for (const address of [profile.email, profile.secondaryEmail]) {
       await expect(page.locator(`main a[href="mailto:${address}"]`)).toBeVisible();
     }
+    await page.getByRole("radio", { name: /^USA/ }).check();
+    await expect(page.locator('main a[href^="tel:"]:visible')).toHaveAttribute("href", "tel:+15035065006");
     await expect(page.locator("form")).toBeHidden();
   });
 });

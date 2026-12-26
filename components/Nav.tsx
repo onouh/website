@@ -12,6 +12,7 @@ import {
 import { ScrollProgress } from "@/components/motion";
 import { navItems } from "@/content/nav";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RegionSwitch } from "@/components/RegionSwitch";
 import { useScrollSpy } from "@/components/useScrollSpy";
 
 function isActive(pathname: string, href: string) {
@@ -107,7 +108,7 @@ export function Nav() {
       ?.focus({ preventScroll: true });
 
     const focusables = () =>
-      [...root.querySelectorAll<HTMLElement>("a[href], button")].filter(
+      [...root.querySelectorAll<HTMLElement>("a[href], button, input:checked")].filter(
         (el) => el.getClientRects().length > 0,
       );
 
@@ -185,14 +186,14 @@ export function Nav() {
           >
             ON_
           </Link>
-          <ul className="hidden list-none items-center gap-4 md:flex lg:gap-8">
+          <ul className="hidden list-none items-center gap-2 md:flex min-[840px]:gap-4 lg:gap-8">
             {navItems.map((item) => {
               const state = stateFor(item.href);
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className={`nav-link text-[0.825rem] font-medium uppercase tracking-[0.06em] transition-colors ${
+                    className={`nav-link text-xs min-[840px]:text-[0.825rem] font-medium uppercase tracking-[0.06em] transition-colors ${
                       state === "active"
                         ? "text-[var(--text)]"
                         : state === "spy"
@@ -209,7 +210,8 @@ export function Nav() {
               );
             })}
           </ul>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <RegionSwitch />
             <ThemeToggle />
             <button
               ref={burgerRef}

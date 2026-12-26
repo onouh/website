@@ -45,13 +45,13 @@ test.describe("funnel analytics", () => {
     expect(await readVaq(page)).toContain("social_click");
 
     // Footer email (mailto:) — no navigation, pure event.
-    await page.locator('footer a[href^="mailto:"]').click();
+    await page.locator('footer a[href^="mailto:"]').first().click();
     expect(await readVaq(page)).toContain("email_click");
 
     // Resume PDF download.
     await page.goto("/resume");
     const download = page.waitForEvent("download");
-    await page.locator("a[download]").click();
+    await page.getByRole("link", { name: "Download PDF" }).click();
     expect((await download).suggestedFilename()).toBe("omar-nouh-resume.pdf");
     expect(await readVaq(page)).toContain("pdf_download");
   });
@@ -86,7 +86,7 @@ test.describe("resume print stylesheet", () => {
     await expect(page.locator("#intro-curtain")).toBeHidden();
     await expect(page.locator(".site-nav")).toBeHidden();
     await expect(page.locator("footer")).toBeHidden();
-    await expect(page.locator("a[download]")).toBeHidden();
+    await expect(page.locator("a[download]:visible")).toHaveCount(0);
 
     // Ink-friendly: pinned black-on-white regardless of the on-screen theme.
     const body = await page.evaluate(() => {
@@ -101,6 +101,6 @@ test.describe("resume print stylesheet", () => {
     await page.goto("/resume");
     await expect(page.locator(".site-nav")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
-    await expect(page.locator("a[download]")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   });
 });

@@ -1,3 +1,4 @@
+import { ContactDetails } from "@/components/ContactDetails";
 import type { Metadata } from "next";
 import { TrackedLink } from "@/components/TrackedLink";
 import { ContactForm } from "@/components/ContactForm";
@@ -20,29 +21,8 @@ export default function ContactPage() {
           <p className="mb-6 text-[var(--text-mid)]">
             Have a role or project in mind? Tell me what you’re building and how I can help.
           </p>
-          <ul className="space-y-3">
-            {[profile.email, profile.secondaryEmail].map((address) => (
-              <li key={address}>
-                <TrackedLink
-                  event="email_click"
-                  properties={{ placement: "contact" }}
-                  className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
-                  href={`mailto:${address}`}
-                >
-                  {address}
-                </TrackedLink>
-              </li>
-            ))}
-            {profile.phones.map((phone) => (
-              <li key={phone.tel}>
-                <a
-                  className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
-                  href={`tel:${phone.tel}`}
-                >
-                  {phone.display}
-                </a>
-              </li>
-            ))}
+          <ul aria-label="Contact details" className="space-y-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)]">
+            <ContactDetails placement="contact" />
             {profile.social.map((link) => (
               <li key={link.href}>
                 <TrackedLink

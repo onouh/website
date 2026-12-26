@@ -1142,6 +1142,32 @@ html[data-curtain-js] .hero-kicker-line {
   color: var(--amber-dim);
 }
 
+/* The stored region applies before paint. Without JS, native radio buttons
+   still switch both the address and the matching phone number. */
+html[data-curtain-js][data-region="USA"] [data-contact-region="EG"],
+html[data-curtain-js]:not([data-region="USA"]) [data-contact-region="USA"],
+html:not([data-curtain-js]):has(.region-switch [value="USA"]:checked) [data-contact-region="EG"],
+html:not([data-curtain-js]):has(.region-switch [value="EG"]:checked) [data-contact-region="USA"] {
+  display: none;
+}
+
+.region-switch input:checked + span {
+  background: var(--amber);
+  color: var(--bg);
+}
+
+.region-switch input:focus-visible + span {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .region-switch input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
 /* Theme toggle icon: moon on light (click → dark), sun on dark. CSS-only
    so the correct icon renders pre-hydration; scopes mirror the token
    blocks exactly (media default + explicit data-theme). */
@@ -1329,7 +1355,7 @@ html[data-curtain-js] .hero-kicker-line {
     word-break: break-all;
   }
 
-  a[href^="mailto:"]:not(.resume-email)::after {
+  a[href^="mailto:"]:not(.contact-email)::after {
     content: " (" attr(href) ")";
     font-size: 8.5pt;
     color: #333333;

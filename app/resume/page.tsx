@@ -1,3 +1,4 @@
+import { ContactDetails } from "@/components/ContactDetails";
 import type { Metadata } from "next";
 import { PageShell, SectionHeader } from "@/components/PageChrome";
 import { Reveal } from "@/components/motion";
@@ -20,14 +21,18 @@ export default function ResumePage() {
       <SectionHeader index="CV" label="Resume" title={profile.name} />
       <Reveal className="mb-10 flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-2xl text-[var(--text-mid)]">{profile.summary[0]}</p>
-        <TrackedLink
-          href="/omar-nouh-resume.pdf"
-          className="btn btn-primary"
-          download
-          event="pdf_download"
-        >
-          Download PDF
-        </TrackedLink>
+        {profile.phones.map(({ region }) => (
+          <TrackedLink
+            key={region}
+            data-contact-region={region}
+            href={region === "USA" ? "/omar-nouh-resume-usa.pdf" : "/omar-nouh-resume.pdf"}
+            className="btn btn-primary"
+            download="omar-nouh-resume.pdf"
+            event="pdf_download"
+          >
+            Download PDF
+          </TrackedLink>
+        ))}
       </Reveal>
 
       <section id="resume-education" className="mb-12">
@@ -115,24 +120,7 @@ export default function ResumePage() {
           {profile.languages.map((l) => `${l.name} (${l.level})`).join(" · ")}
         </p>
         <ul aria-label="Contact details" className="mt-6 flex flex-wrap gap-x-5 gap-y-3 font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)]">
-          <li>
-            <TrackedLink
-              href={`mailto:${profile.email}`}
-              event="email_click"
-              properties={{ placement: "resume" }}
-              className="resume-email hover:text-[var(--amber)]"
-            >
-              {profile.email}
-            </TrackedLink>
-          </li>
-          {profile.phones.map((phone) => (
-            <li key={phone.tel}>
-              <a href={`tel:${phone.tel}`} className="whitespace-nowrap hover:text-[var(--amber)]">
-                {phone.display}
-              </a>
-            </li>
-          ))}
-          <li>{profile.location}</li>
+          <ContactDetails placement="resume" />
         </ul>
       </section>
     </PageShell>
