@@ -104,8 +104,6 @@ test.beforeEach(async ({ page }) => {
     } catch {}
   });
   await page.goto("/");
-  // The first deliberate interaction (a dot click) stops auto-advance
-  // permanently, so automation can never race the assertions.
   const carousel = page.locator('[aria-roledescription="carousel"]');
   await carousel.scrollIntoViewIfNeeded();
   await expect(carousel).toBeVisible();
@@ -182,7 +180,50 @@ test("rapid dot mashing never leaves a wedged or desynced strip", async ({ page 
   await assertLandedOn(page, order[order.length - 1], "after mash");
 });
 
-test("auto-advance stop latch: dot click stops the rotation permanently", async ({
+test("auto-advance continues under a stationary pointer", async ({ page }) => {
+  const card = page.getByRole("tabpanel").getByRole("link");
+  await card.hover();
+  const progress = page.locator(".carousel-progress");
+  await expect(progress).toHaveAttribute("data-dwell", "running");
+  await expect(page.locator(DOT).nth(1)).toHaveAttribute("aria-selected", "true", {
+    timeout: 9_000,
+  });
+  await assertLandedOn(page, 1, "pointer resting on the card");
+});
+
+test("auto-rotation pauses on the case study action and keyboard focus", async ({ page }) => {
+  const card = page.getByRole("tabpanel").getByRole("link");
+  const action = card.getByText("Read case study");
+  const progress = page.locator(".carousel-progress");
+  await action.hover();
+  await expect(progress).toHaveAttribute("data-dwell", "paused");
+  const box = (await action.boundingBox())!;
+  await page.mouse.move(box.x + box.width + 10, box.y + box.height / 2);
+  await expect(progress).toHaveAttribute("data-dwell", "running");
+  // Enter keyboard navigation mode, then target the card directly. WebKit
+  // can skip links in the default Tab order depending on OS preferences.
+  await page.keyboard.press("Tab");
+  await card.focus();
+  await expect(card).toBeFocused();
+  await expect(progress).toHaveAttribute("data-dwell", "paused");
+  await card.blur();
+  await expect(progress).toHaveAttribute("data-dwell", "running");
+});
+
+test("auto-rotation resumes even when Play retains focus", async ({ page }) => {
+  const toggle = page.locator(".carousel-auto-toggle");
+  await toggle.click();
+  await expect(page.locator(".carousel-progress")).toHaveAttribute("data-dwell", "off");
+  await toggle.press("Enter");
+  await expect(toggle).toBeFocused();
+  await expect(page.locator(".carousel-progress")).toHaveAttribute("data-dwell", "running");
+  await expect(page.locator(DOT).nth(1)).toHaveAttribute("aria-selected", "true", {
+    timeout: 9_000,
+  });
+  await assertLandedOn(page, 1, "Play retains focus");
+});
+
+test("auto-advance stays off after manual dot selection until Play", async ({
   page,
 }) => {
   const dots = page.locator(DOT);

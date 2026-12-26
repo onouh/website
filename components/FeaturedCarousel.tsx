@@ -9,6 +9,7 @@ import type {
   PointerEvent,
 } from "react";
 import { ProjectCard } from "@/components/ProjectCard";
+import { useReducedMotion } from "@/components/useMediaQuery";
 import type { Project } from "@/content/types";
 
 const DRAG_THRESHOLD = 10;
@@ -50,16 +51,14 @@ type Drag = {
   active: boolean;
   pointerId: number;
   startX: number;
+  startY: number;
   startTrackX: number;
   step: number;
 };
 
-type AutoState = "idle" | "running" | "stopped";
-
 export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   const id = useId();
   const count = projects.length;
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const indexRef = useRef(0);
@@ -69,6 +68,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     active: false,
     pointerId: -1,
     startX: 0,
+    startY: 0,
     startTrackX: 0,
     step: 1,
   });
@@ -79,28 +79,12 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
   const [active, setActive] = useState(0);
   const [logical, setLogical] = useState(0);
-  const [autoState, setAutoState] = useState<AutoState>("idle");
-  const autoStateRef = useRef<AutoState>("idle");
-  const [paused, setPaused] = useState(false);
-  const pausedRef = useRef(false);
-  const visibleRef = useRef(false);
-  const [hidden, setHidden] = useState(false);
-  const drivesRef = useRef(false);
-  const autoEpochRef = useRef(0);
-  const timerRef = useRef<number | null>(null);
-  const syncAutoRef = useRef<() => void>(() => {});
-
-  const setAuto = useCallback((state: AutoState) => {
-    autoStateRef.current = state;
-    setAutoState(state);
-  }, []);
-
-  const reducedMotion = useCallback(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
+  const reducedMotion = useReducedMotion();
+  const [autoEnabled, setAutoEnabled] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [actionHovered, setActionHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
 
   const geometry = useCallback(() => {
     const track = trackRef.current;
@@ -204,7 +188,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       setActive(wrapped);
       setLogical(index);
 
-      if (reducedMotion()) {
+      if (reducedMotion) {
         indexRef.current = wrapped;
         setLogical(wrapped);
         setTrackX(track, xForIndex(wrapped));
@@ -229,40 +213,41 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     [count, finishMotion, reducedMotion, setTrackX, stopMotion, xForIndex],
   );
 
-  const stopAuto = useCallback(() => {
-    drivesRef.current = true;
-    autoEpochRef.current += 1;
-    setAuto("stopped");
-  }, [setAuto]);
-
-  const syncAuto = useCallback(() => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    if (
-      autoStateRef.current !== "running" ||
-      !visibleRef.current ||
-      pausedRef.current ||
-      drivesRef.current ||
-      document.hidden ||
-      reducedMotion()
-    ) {
-      return;
-    }
-
-    const epoch = autoEpochRef.current;
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      if (epoch !== autoEpochRef.current) return;
-      goTo(indexRef.current + 1);
-      syncAutoRef.current();
-    }, AUTO_ADVANCE_MS);
-  }, [goTo, reducedMotion]);
+  // Manual navigation stops rotation until Play. Transient pauses instead
+  // restart a full reading interval when the card becomes available again.
+  const stopAuto = useCallback(() => setAutoEnabled(false), []);
+  const dwell =
+    !autoEnabled || reducedMotion || count < 2
+      ? "off"
+      : !visible || held || actionHovered || keyboardFocused
+        ? "paused"
+        : "running";
 
   useEffect(() => {
-    syncAutoRef.current = syncAuto;
-  }, [syncAuto]);
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    let inView = false;
+    const updateVisibility = () => setVisible(inView && !document.hidden);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+        updateVisibility();
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(viewport);
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, [count]);
+
+  useEffect(() => {
+    if (dwell !== "running") return;
+    const timer = window.setTimeout(() => goTo(active + 1), AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, dwell, goTo]);
 
   const releaseEndGesture = useCallback(() => {
     if (!endGestureRef.current) return;
@@ -274,16 +259,19 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (!event.isPrimary || event.button !== 0) return;
+      if (!(event.target as Element).closest("a")) return;
       const viewport = viewportRef.current;
       const track = trackRef.current;
       if (!viewport || !track) return;
 
+      setHeld(true);
       stopMotion();
       const { step } = geometry();
       dragRef.current = {
         active: true,
         pointerId: event.pointerId,
         startX: event.clientX,
+        startY: event.clientY,
         startTrackX: liveX(track),
         step,
       };
@@ -317,7 +305,10 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
 
       const delta = event.clientX - drag.startX;
       if (!draggedRef.current) {
-        if (Math.abs(delta) <= DRAG_THRESHOLD) return;
+        if (
+          Math.abs(delta) <= DRAG_THRESHOLD ||
+          Math.abs(delta) <= Math.abs(event.clientY - drag.startY)
+        ) return;
         // Capturing on pointerdown steals the click from the card link.
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -350,6 +341,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       if (!drag.active || !track || pointerId !== drag.pointerId) return;
 
       drag.active = false;
+      setHeld(false);
       releaseEndGesture();
       delete track.dataset.dragging;
       track.style.transition = "none";
@@ -390,7 +382,6 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     [],
   );
 
-
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
@@ -416,7 +407,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
         return;
       }
 
-      const slide = (event.target as HTMLElement).closest<HTMLElement>(
+      const slide = (event.target as Element).closest("a")?.closest<HTMLElement>(
         "[data-slide-index]",
       );
       if (!slide) return;
@@ -467,103 +458,26 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
     return () => observer.disconnect();
   }, [count, setTrackX, stopMotion, xForIndex]);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    let hovering = false;
-    let focused = false;
-    const syncPause = () => {
-      pausedRef.current = hovering || focused;
-      setPaused(pausedRef.current);
-      syncAuto();
-    };
-    const onHoverIn = () => { hovering = true; syncPause(); };
-    const onHoverOut = () => { hovering = false; syncPause(); };
-    const onFocusIn = () => { focused = true; syncPause(); };
-    const onFocusOut = (event: globalThis.FocusEvent) => {
-      if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
-      focused = false;
-      syncPause();
-    };
-    root.addEventListener("pointerenter", onHoverIn);
-    root.addEventListener("pointerleave", onHoverOut);
-    root.addEventListener("focusin", onFocusIn);
-    root.addEventListener("focusout", onFocusOut);
-    return () => {
-      root.removeEventListener("pointerenter", onHoverIn);
-      root.removeEventListener("pointerleave", onHoverOut);
-      root.removeEventListener("focusin", onFocusIn);
-      root.removeEventListener("focusout", onFocusOut);
-    };
-  }, [syncAuto]);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateRotation = () => {
-      if (visibleRef.current && !media.matches && autoStateRef.current === "idle") {
-        setAuto("running");
-      }
-      syncAuto();
-    };
-    media.addEventListener("change", updateRotation);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visibleRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.5;
-        setHidden(document.hidden || !visibleRef.current);
-        updateRotation();
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(viewport);
-    const onVisibility = () => {
-      setHidden(document.hidden || !visibleRef.current);
-      syncAuto();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      observer.disconnect();
-      media.removeEventListener("change", updateRotation);
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    };
-  }, [setAuto, syncAuto]);
-
   useEffect(
     () => () => {
       stopMotion();
       releaseEndGesture();
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     },
     [releaseEndGesture, stopMotion],
   );
 
-  const toggleAuto = useCallback(() => {
-    if (autoStateRef.current === "running") {
-      autoEpochRef.current += 1;
-      setAuto("stopped");
-      syncAuto();
-      return;
-    }
-    drivesRef.current = false;
-    setAuto("running");
-    syncAuto();
-  }, [setAuto, syncAuto]);
-
   if (count === 0) return null;
 
-  const dwell =
-    autoState === "running"
-      ? paused || hidden
-        ? "paused"
-        : "running"
-      : "off";
-  const dwellKey = `${active}:${dwell}`;
+  const toggleLabel = autoEnabled ? "Pause auto-rotation" : "Play auto-rotation";
 
   return (
-    <div ref={rootRef} className="featured-carousel">
+    <div
+      className="featured-carousel"
+      onFocusCapture={({ target }) => {
+        setKeyboardFocused(target.matches(":focus-visible:not(.carousel-auto-toggle)"));
+      }}
+      onBlurCapture={() => setKeyboardFocused(false)}
+    >
       <div
         ref={viewportRef}
         role="group"
@@ -572,6 +486,16 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
         tabIndex={0}
         className="carousel-viewport -mx-[var(--gutter)] cursor-grab touch-pan-y px-[var(--gutter)] py-2 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--quantum)] active:cursor-grabbing"
         onPointerDown={onPointerDown}
+        onPointerOver={(event) => {
+          // A stationary pointer anywhere else in the deck must allow playback.
+          if (event.pointerType === "mouse") {
+            const action = (event.target as Element).closest(
+              '.carousel-slide[aria-hidden="false"] [data-case-study-action]',
+            );
+            setActionHovered(!!action);
+          }
+        }}
+        onPointerLeave={() => setActionHovered(false)}
         onDragStart={(event) => event.preventDefault()}
         onPointerMove={onPointerMove}
         onPointerUp={settle}
@@ -629,7 +553,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
       </div>
 
       <div
-        key={dwellKey}
+        key={active}
         className="carousel-progress"
         data-dwell={dwell}
         style={{ "--dwell-ms": `${AUTO_ADVANCE_MS}ms` } as CSSProperties}
@@ -671,25 +595,13 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
         <button
           type="button"
           className="carousel-auto-toggle flex h-6 w-6 items-center justify-center rounded-full text-[var(--text-dim)] transition-[color,transform] duration-150 hover:text-[var(--text)] active:scale-90"
-          aria-pressed={autoState === "running"}
-          aria-label={
-            autoState === "running"
-              ? "Pause auto-rotation"
-              : "Play auto-rotation"
-          }
-          data-tip={
-            autoState === "running"
-              ? "Pause auto-rotation"
-              : "Play auto-rotation"
-          }
-          title={
-            autoState === "running"
-              ? "Pause auto-rotation"
-              : "Play auto-rotation"
-          }
-          onClick={toggleAuto}
+          aria-pressed={autoEnabled}
+          aria-label={toggleLabel}
+          data-tip={toggleLabel}
+          title={toggleLabel}
+          onClick={() => setAutoEnabled((enabled) => !enabled)}
         >
-          {autoState === "running" ? (
+          {autoEnabled ? (
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
               <path d="M1.5 1h2.4v8H1.5zM6.1 1h2.4v8H6.1z" fill="currentColor" />
             </svg>

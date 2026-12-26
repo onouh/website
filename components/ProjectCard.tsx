@@ -44,7 +44,7 @@ export function ProjectCard({
           thumbnail: deterministic brand gradient + icon watermark. */}
       <div
         aria-hidden
-        className="relative -mx-7 -mt-7 mb-5 aspect-[16/9] overflow-hidden border-b border-[var(--border)]"
+        className="project-card-media relative -mx-7 -mt-7 mb-5 aspect-[16/9] overflow-hidden border-b border-[var(--border)]"
         style={project.thumbnail ? undefined : { background: fallbackGradient(project.slug) }}
       >
         {project.thumbnail ? (
@@ -90,7 +90,8 @@ export function ProjectCard({
       </div>
       <span
         aria-hidden
-        className="inline-flex items-center gap-1.5 font-[family-name:var(--font-jetbrains)] text-[0.72rem] text-[var(--text-dim)] transition-colors group-hover:text-[var(--amber)]"
+        data-case-study-action
+        className="inline-flex w-fit items-center gap-1.5 font-[family-name:var(--font-jetbrains)] text-[0.72rem] text-[var(--text-dim)] transition-colors group-hover:text-[var(--amber)]"
       >
         Read case study
         <svg

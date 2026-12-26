@@ -324,14 +324,12 @@ body {
   transition: none;
 }
 
-/* ─── Auto-advance dwell progress (the automation's public clock, §16) ──
-   A hairline under the deck that fills over the dwell while automation is
-   actually running. CSS animation (this is not gesture-driven motion),
-   driven by the [data-dwell] state attribute written from React:
-   running = animation live, anything else = width 0, paused = frozen via
-   animation-play-state (hover/focus pause freezes mid-fill — honest
-   feedback about WHY it's paused). Reduced motion hides it entirely:
-   automation never runs, so the clock would be dead chrome. */
+/* Keep the controls within reach on wide, short screens. */
+.carousel-slide .project-card-media {
+  max-height: clamp(10rem, 30svh, 17rem);
+}
+
+/* The clock restarts with a full interval after each pause or slide change. */
 .carousel-progress {
   position: relative;
   margin: 1rem auto 0;
@@ -355,11 +353,6 @@ body {
 
 .carousel-progress[data-dwell="running"]::before {
   animation: carousel-dwell var(--dwell-ms, 6000ms) linear forwards;
-}
-
-.carousel-progress[data-dwell="paused"]::before {
-  animation: carousel-dwell var(--dwell-ms, 6000ms) linear forwards;
-  animation-play-state: paused;
 }
 
 @keyframes carousel-dwell {
