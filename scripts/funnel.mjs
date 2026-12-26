@@ -19,7 +19,7 @@ for (const line of output.trim().split("\n")) {
     }
     continue;
   }
-  const message = entry.message ?? entry.log?.message;
+  const message = entry.data?.message ?? entry.message;
   if (!message?.startsWith("portfolio-funnel ")) continue;
   const { event, project, id } = JSON.parse(message.slice("portfolio-funnel ".length));
   const key = event + ":" + id;

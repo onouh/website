@@ -81,7 +81,8 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
   const [logical, setLogical] = useState(0);
   const reducedMotion = useReducedMotion();
   const [autoEnabled, setAutoEnabled] = useState(true);
-  const [visible, setVisible] = useState(false);
+  // Until the first observation the server-rendered controls aren't interactive.
+  const [visible, setVisible] = useState<boolean | null>(null);
   const [held, setHeld] = useState(false);
   const [actionHovered, setActionHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
@@ -567,6 +568,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
               key={project.slug}
               type="button"
               role="tab"
+              disabled={visible === null}
               tabIndex={index === active ? 0 : -1}
               aria-controls={`${id}-slide-${index}`}
               aria-selected={index === active}
@@ -595,6 +597,7 @@ export function FeaturedCarousel({ projects }: { projects: Project[] }) {
         <button
           type="button"
           className="carousel-auto-toggle flex h-6 w-6 items-center justify-center rounded-full text-[var(--text-dim)] transition-[color,transform] duration-150 hover:text-[var(--text)] active:scale-90"
+          disabled={visible === null}
           aria-pressed={autoEnabled}
           aria-label={toggleLabel}
           data-tip={toggleLabel}

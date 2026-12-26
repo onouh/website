@@ -138,9 +138,7 @@ export default function HomePage() {
               All projects →
             </Link>
           </Reveal>
-          <Reveal delay={0.15}>
-            <FeaturedCarousel projects={featured} />
-          </Reveal>
+          <FeaturedCarousel projects={featured} />
         </div>
       </section>
     </>
