@@ -31,6 +31,7 @@ export type Profile = {
   title: string;
   location: string;
   email: string;
+  secondaryEmail: string;
   phones: Phone[];
   tagline: string;
   /** One-line availability shown in the hero badge (PLAN.md item 4).

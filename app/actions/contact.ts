@@ -2,7 +2,7 @@
 
 import { mkdir, appendFile } from "node:fs/promises";
 import { join } from "node:path";
-import { mailtoHref, validateContact } from "@/lib/contact";
+import { contactSubject, mailtoHref, validateContact } from "@/lib/contact";
 import { profile } from "@/content/profile";
 
 export type ContactState = {
@@ -33,7 +33,7 @@ export async function submitContact(formData: FormData): Promise<ContactState> {
   if (error) return { ok: false, error };
 
   const mailto = mailtoHref(name, email, message);
-  const subject = `Site contact from ${name}`;
+  const subject = contactSubject(name);
   const text = `${message}\n\n— ${name} <${email}>`;
 
   const apiKey = process.env.RESEND_API_KEY;
@@ -41,7 +41,17 @@ export async function submitContact(formData: FormData): Promise<ContactState> {
     try {
       const { Resend } = await import("resend");
       const resend = new Resend(apiKey);
-      const to = process.env.CONTACT_TO_EMAIL || profile.email;
+      // The default Resend sender only accepts its own account inbox.
+      // A verified sender can deliver to both addresses directly.
+      const recipients = process.env.CONTACT_TO_EMAIL
+        ?.split(",")
+        .map(address => address.trim())
+        .filter(Boolean);
+      const to = recipients?.length
+        ? [...new Set(recipients)]
+        : process.env.CONTACT_FROM_EMAIL
+          ? [profile.email, profile.secondaryEmail]
+          : [profile.secondaryEmail];
       const from =
         process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>";
       const { error } = await resend.emails.send({

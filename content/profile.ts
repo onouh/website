@@ -8,6 +8,7 @@ export const profile: Profile = {
   title: "CS & AI Engineering",
   location: "Cairo, Egypt",
   email: "omaranouh1@gmail.com",
+  secondaryEmail: "onouh7@gmail.com",
   phones: [
     { display: "+1 (503) 506-5006", tel: "+15035065006" },
     { display: "+20 (120) 006-3055", tel: "+201200063055" },

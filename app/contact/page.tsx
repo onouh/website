@@ -21,16 +21,18 @@ export default function ContactPage() {
             Have a role or project in mind? Tell me what you’re building and how I can help.
           </p>
           <ul className="space-y-3">
-            <li>
-              <TrackedLink
-                event="email_click"
-                properties={{ placement: "contact" }}
-                className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
-                href={`mailto:${profile.email}`}
-              >
-                {profile.email}
-              </TrackedLink>
-            </li>
+            {[profile.email, profile.secondaryEmail].map((address) => (
+              <li key={address}>
+                <TrackedLink
+                  event="email_click"
+                  properties={{ placement: "contact" }}
+                  className="font-[family-name:var(--font-jetbrains)] text-sm text-[var(--text-mid)] hover:text-[var(--amber)]"
+                  href={`mailto:${address}`}
+                >
+                  {address}
+                </TrackedLink>
+              </li>
+            ))}
             {profile.phones.map((phone) => (
               <li key={phone.tel}>
                 <a

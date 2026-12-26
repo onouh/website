@@ -8,6 +8,13 @@ test("public contact links match the profile on mobile", async ({ page }) => {
     await page.goto(route);
     await expect(page.locator(`footer a[href="${mail}"]`)).toHaveCount(1);
     await expect(page.locator(`main a[href="${mail}"]`)).toHaveText(profile.email);
+    if (route === "/contact") {
+      await expect(page.locator('main a[href^="mailto:"]')).toHaveText([
+        profile.email,
+        profile.secondaryEmail,
+      ]);
+      await expect(page.locator(`main a[href="mailto:${profile.secondaryEmail}"]`)).toBeVisible();
+    }
     const phones = page.locator('main a[href^="tel:"]');
     await expect(phones).toHaveText(profile.phones.map((phone) => phone.display));
     for (const [index, phone] of profile.phones.entries()) {
@@ -124,7 +131,9 @@ test.describe("static HTML", () => {
     await expect(contact).toBeVisible();
     await contact.press("Enter");
     await expect(page).toHaveURL(/\/contact$/);
-    await expect(page.locator("main a[href^='mailto:']")).toBeVisible();
+    for (const address of [profile.email, profile.secondaryEmail]) {
+      await expect(page.locator(`main a[href="mailto:${address}"]`)).toBeVisible();
+    }
     await expect(page.locator("form")).toBeHidden();
   });
 });

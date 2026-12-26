@@ -134,6 +134,9 @@ test("a network failure preserves the draft and offers a prefilled email", async
   await expect(page.getByRole("status")).toContainText("confirm delivery");
   await expect(page.getByLabel("Message")).toHaveValue(HUMAN.message);
   const href = await page.getByRole("link", { name: "Email instead" }).getAttribute("href");
-  expect(new URL(href!).pathname).toBe(profile.email);
-  expect(new URL(href!).searchParams.get("body")).toContain(HUMAN.message);
+  const draft = new URL(href!);
+  expect(draft.pathname).toBe(profile.email);
+  expect(draft.searchParams.get("cc")).toBe(profile.secondaryEmail);
+  expect(draft.searchParams.get("subject")).toBe(`[onouh.vercel.app] Site contact from ${HUMAN.name}`);
+  expect(draft.searchParams.get("body")).toContain(HUMAN.message);
 });

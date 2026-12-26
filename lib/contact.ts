@@ -13,8 +13,13 @@ export function validateContact(name: string, email: string, message: string) {
   return errors;
 }
 
+export function contactSubject(name: string) {
+  // The inbox forwarding rule matches this prefix and the Resend sender.
+  return `[onouh.vercel.app] Site contact from ${name.trim()}`;
+}
+
 export function mailtoHref(name: string, email: string, message: string) {
-  const subject = `Site contact from ${name}`;
+  const subject = contactSubject(name);
   const body = `${message}\n\n— ${name} <${email}>`;
-  return `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${profile.email}?cc=${encodeURIComponent(profile.secondaryEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

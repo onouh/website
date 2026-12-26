@@ -22,8 +22,12 @@ Item 13 stays a stretch goal — cut it first when a week goes sideways.
 - [ ] Set `NEXT_PUBLIC_SITE_URL` — sitemap, robots, OG and future canonicals all flow from `getSiteUrl()`.
 - [x] Verify prod secrets: `RESEND_API_KEY` set on the Vercel project 2026-09-09
       (production, Sensitive — values marked Sensitive can't be pulled to local .env);
-      Production now sets `CONTACT_TO_EMAIL` to the Resend account inbox so the
-      default sender can deliver while public links use `profile.email`.
+      With the default sender, keep `CONTACT_TO_EMAIL` set to the Resend account
+      inbox. To deliver a second copy, forward only messages from
+      `onboarding@resend.dev` to that inbox with the subject prefix
+      `[onouh.vercel.app] Site contact from`. Keep Gmail's global forwarding off.
+      When switching to a verified sender, set `CONTACT_FROM_EMAIL` and list both
+      destinations in `CONTACT_TO_EMAIL` separated by a comma. Retire the filter.
 - [x] Send one real contact submission end-to-end and confirm the email lands.
       ✓ 2026-09-09 — one labeled test submission through the production form action
       returned the Resend success path ("Message sent. I'll get back to you.").
