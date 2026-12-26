@@ -43,7 +43,14 @@ export default function HomePage() {
             <span className="text-[var(--amber)]">.</span>
           </h1>
           <p className="animate-rise-in mb-10 max-w-[560px] text-[1.15rem] font-normal text-[var(--text-mid)] [animation-delay:0.35s] opacity-0">
-            {profile.tagline}
+            I build systems in C++ and Python. In{" "}
+            <Link
+              href="/projects/oracle"
+              className="font-medium text-[var(--amber)] underline decoration-1 underline-offset-4 hover:decoration-2"
+            >
+              Oracle
+            </Link>
+            , I split language model inference across three Macs connected by Thunderbolt.
           </p>
           <div className="animate-fade-up flex flex-wrap items-center gap-3 [animation-delay:0.5s] opacity-0">
             <Magnetic>

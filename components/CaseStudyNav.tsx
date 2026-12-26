@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import type { CaseStudySection } from "@/lib/project-mdx";
 
 /** Position-based scrollspy for heading-anchored sections. A section is
@@ -58,7 +59,14 @@ function useHeadingSpy(ids: string[]): string | null {
  * just under the fixed site nav. Anchors are plain #hash links (the h2s
  * carry scroll-margin); the spy lights the section currently being read.
  */
-export function CaseStudyNav({ sections }: { sections: CaseStudySection[] }) {
+export function CaseStudyNav({ sections, slug }: { sections: CaseStudySection[]; slug: string }) {
+  const viewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewed.current === slug) return;
+    viewed.current = slug;
+    trackEvent("case_study_view", { project: slug });
+  }, [slug]);
+
   const spiedId = useHeadingSpy(sections.map((s) => s.id));
 
   if (sections.length === 0) return null;

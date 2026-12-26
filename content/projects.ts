@@ -25,18 +25,20 @@ export const projects: Project[] = [
     name: "Operations & Inventory Tracker",
     icon: "box",
     lang: "Excel / JavaScript",
+    contribution:
+      "I linked the factory’s materials, production and order sheets, added validation rules and built dashboards to show where work was waiting.",
     summary:
       "Multi-sheet relational tracking system in Excel for a clothing factory — raw materials, production stages, and order fulfillment — with validation, lookups, and live dashboards.",
     tags: ["Excel", "JavaScript", "Dashboards", "Data Integrity"],
     filters: ["software"],
     metrics: [
       { value: "3", label: "domains: materials, production, orders" },
-      { value: "100", label: "% of inputs gated by validation" },
+      { value: "2", label: "lookup functions, INDEX and MATCH" },
       { value: "1", label: "workbook as the source of truth" },
     ],
     bullets: [
       "Designed and built a multi-sheet relational tracking system in Excel to monitor raw materials, production stages, and order fulfillment for a clothing factory.",
-      "Programmed dynamic data validation, advanced lookups (INDEX/MATCH), and conditional formatting to eliminate manual entry errors and ensure data integrity.",
+      "Programmed dynamic data validation, advanced lookups (INDEX/MATCH), and conditional formatting to flag manual entry errors.",
       "Structured automated Pivot Tables and summary dashboards to give management clear, real-time visibility into operational bottlenecks and inventory levels.",
     ],
   },
@@ -45,6 +47,8 @@ export const projects: Project[] = [
     name: "Operating System Kernel (FOS)",
     icon: "cog",
     lang: "C / Virtual Memory",
+    contribution:
+      "I implemented the feedback queue scheduler, kernel heap allocator and page replacement policy, then integrated them with the fault handler.",
     summary:
       "Custom MLFQ CPU scheduler with priority boosting and aging, a dynamic kernel heap allocator, hierarchical page tables, Nth-Chance Clock replacement, file I/O, and robust page-fault handlers.",
     tags: ["OS", "MLFQ", "Memory Mgmt", "Page Tables"],
@@ -52,11 +56,11 @@ export const projects: Project[] = [
     metrics: [
       { value: "3", label: "subsystems: scheduler, allocator, pager" },
       { value: "2", label: "page-table levels" },
-      { value: "0", label: "starved processes under aging" },
+      { value: "1", label: "aging policy for waiting processes" },
     ],
     related: ["tiny-compiler", "32-bit-processor"],
     bullets: [
-      "Engineered a custom Multi-Level Feedback Queue (MLFQ) CPU scheduler in C, implementing dynamic priority boosting and aging to optimize execution and eliminate process starvation across queues.",
+      "Engineered a custom Multi-Level Feedback Queue (MLFQ) CPU scheduler in C, implementing dynamic priority boosting and aging to reduce the risk of starvation across queues.",
       "Architected a dynamic kernel heap allocator, managing direct virtual-to-physical address translation, frame allocation, and hierarchical page-directory and page-table structures.",
       "Developed the core memory management subsystem by implementing an Nth-Chance Clock page replacement algorithm, tightly integrated with working-set tracking, page-file I/O, and robust page-fault handlers.",
     ],
@@ -66,6 +70,8 @@ export const projects: Project[] = [
     name: "Custom Tiny Language Compiler",
     icon: "code",
     lang: "C / C++",
+    contribution:
+      "I wrote the lexer, defined the grammar and built a recursive-descent parser that turns source code into a visual syntax tree.",
     summary:
       "Compiler frontend from scratch: hand-coded lexer on regular expressions and DFAs, a formal CFG, and a recursive-descent parser that builds syntax trees with error recovery.",
     tags: ["Compilers", "Automata", "CFG", "Parsing"],
@@ -87,6 +93,8 @@ export const projects: Project[] = [
     name: "Enterprise Cinema Booking System",
     icon: "film",
     lang: "C# / SQL Server",
+    contribution:
+      "I designed the 12-table schema and connected the C# booking screens to SQL Server through stored procedures.",
     summary:
       "3NF schema of 12 tables with RBAC and stored-procedure data access, plus a layered WinForms app for authentication, payments, and concurrent order state.",
     tags: ["3NF", "SQL Server", "WinForms", "RBAC"],
@@ -107,6 +115,8 @@ export const projects: Project[] = [
     name: "32-Bit Single-Cycle MIPS Processor",
     icon: "cpu",
     lang: "VHDL / Vivado",
+    contribution:
+      "I connected the ALU, registers and memory in VHDL, then wrote testbenches for the control logic and branch signals.",
     summary:
       "Modular 32-bit CPU datapath in VHDL with ALU, register file, instruction/data memory, a hardwired control unit for R/I/J formats, and testbenches for branch logic and hazards.",
     tags: ["RTL", "FPGA", "MIPS", "Datapath"],
@@ -128,6 +138,8 @@ export const projects: Project[] = [
     name: "Scene Classification Pipeline",
     icon: "image",
     lang: "Python / PyTorch Lightning",
+    contribution:
+      "I built the training pipeline and the ensemble that combines predictions from multiple models and seven views of each image.",
     summary:
       "17-way scene-style classification: swappable backbone registry (ResNet, EfficientNet, ConvNeXt, Swin), two-phase unfreezing with Gram-matrix style loss, and a weighted TTA ensemble — 60.3% val accuracy.",
     tags: ["Deep Learning", "ConvNeXt", "Swin", "TTA Ensemble", "Lightning"],

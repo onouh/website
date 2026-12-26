@@ -5,8 +5,19 @@ export const omnitaps: Project = {
   name: "Omnitaps",
   icon: "globe",
   lang: "React 19 / Serverless",
+  contribution:
+    "I built the guest and operator interfaces and routed the production APIs through one serverless function, including the payment webhooks.",
+  thumbnail: {
+    src: "/projects/omnitaps.png",
+    caption: "In the Koffee Kulture demo, guests tap a price to add a drink to their order.",
+    background: "#f1ead9",
+  },
+  demo: {
+    href: "https://omnitaps.vercel.app/demo/koffee-kulture#menu",
+    label: "Try the Koffee Kulture menu",
+  },
   summary:
-    "Live multi-tenant enterprise SaaS for hospitality: guest websites, QR menus, captive Wi-Fi with Stripe checkout, and an operator console — one catch-all serverless function under Vercel's Hobby cap, multi-arch Docker image on GHCR.",
+    "Cafés can publish a branded menu, take orders and manage guest Wi-Fi from one platform. Try the Koffee Kulture menu to see the guest experience.",
   tags: [
     "React 19",
     "Supabase",

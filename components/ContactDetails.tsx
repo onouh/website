@@ -1,3 +1,4 @@
+import { CopyEmail } from "@/components/CopyEmail";
 import { profile } from "@/content/profile";
 import { TrackedLink } from "@/components/TrackedLink";
 
@@ -23,7 +24,7 @@ export function ContactDetails({
         </li>
       ))}
       {[profile.email, profile.secondaryEmail].map((address) => (
-        <li key={address}>
+        <li key={address} className={placement === "contact" ? "flex flex-wrap items-center gap-2" : undefined}>
           <TrackedLink
             event="email_click"
             properties={{ placement }}
@@ -32,6 +33,7 @@ export function ContactDetails({
           >
             {address}
           </TrackedLink>
+          {placement === "contact" && <CopyEmail address={address} />}
         </li>
       ))}
     </>

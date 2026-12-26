@@ -12,7 +12,7 @@ I built the frontend from scratch in C/C++ across three stages. The lexer is han
 
 ## Outcome
 
-A working pipeline from raw characters to parse trees with zero parser-generator dependencies: three stages, four construct classes in the CFG, and error paths designed rather than stumbled into. Building it settled the theory the way theory only settles — by breaking: why DFAs beat backtracking, and why recursive descent mirrors the grammar directly.
+The frontend turns source text into syntax trees in three stages. The parser reports malformed input and can recover to continue checking the rest of the program.
 
 ## Stack
 

@@ -5,8 +5,15 @@ export const oracle: Project = {
   name: "Oracle",
   icon: "layers",
   lang: "C++20 / Metal",
+  contribution:
+    "I built the C++ engine that splits model layers across three Macs and designed the 76-byte header that carries tensors between them.",
+  thumbnail: {
+    src: "/projects/oracle.svg",
+    caption: "Each Mac runs one group of layers. The last Mac returns token scores to the first for sampling.",
+    background: "#0b1c3f",
+  },
   summary:
-    "Distributed LLM inference engine that pipelines a 70B model across ordinary Macs over Thunderbolt-3 IP: packed 76-byte tensor transport, RAM/VRAM layer sharding, and an OpenAI-compatible API on the master node.",
+    "A C++20 engine splits inference across three Macs. Each Mac keeps its own cache and passes activations to the next over Thunderbolt.",
   tags: [
     "Distributed Systems",
     "C++20",
@@ -17,13 +24,13 @@ export const oracle: Project = {
   filters: ["systems"],
   featured: true,
   metrics: [
-    { value: "70B", label: "parameters sharded across the cluster" },
+    { value: "70B", label: "parameter allocation target" },
     { value: "3", label: "Macs in the Thunderbolt-3 pipeline" },
-    { value: "76", label: "byte packed wire header on the hot path" },
+    { value: "76", label: "bytes per tensor header" },
   ],
   repo: "https://github.com/amouriii/Oracle",
   bullets: [
-    "Built a C++20 inference engine that shards a 70B-Q4 transformer by layer across a Thunderbolt-3 IP mesh of Macs, keeping KV caches local to each worker and streaming F16 activations between stages.",
+    "Built a C++20 inference engine that partitions transformer layers across a Thunderbolt-3 IP mesh of Macs, keeping KV caches local to each worker and streaming F16 activations between stages.",
     "Designed a 76-byte packed binary TensorHeader wire protocol (magic ORCL, writev/readv header+body) with zero protobuf or JSON on the hot path, plus a POSIX shared-memory SPSC ring for the local hop.",
     "Exposed an OpenAI-compatible HTTP API (POST /v1/chat/completions with SSE) on the master node so iPhone and curl clients talk to the cluster like any hosted model.",
     "Gated the build with four performance phases — network bench (>8 Gbps TCP), allocation, tensor-pass checksum, end-to-end inference — each with its own script and pass criteria.",

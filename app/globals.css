@@ -1038,7 +1038,7 @@ html:not([data-curtain-js]) [data-reveal] {
   transform: none !important;
 }
 
-html:not([data-curtain-js]) :is(#intro-curtain, .theme-toggle, .nav-burger, .contact-form, .featured-carousel > :not(.carousel-viewport)) {
+html:not([data-curtain-js]) :is(.copy-email, #intro-curtain, .theme-toggle, .nav-burger, .contact-form, .featured-carousel > :not(.carousel-viewport)) {
   display: none;
 }
 

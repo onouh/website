@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitContact, type ContactState } from "@/app/actions/contact";
 import { mailtoHref, validateContact } from "@/lib/contact";
-import { trackEvent } from "@/lib/analytics";
+import { recentProject, trackEvent } from "@/lib/analytics";
 
 type FieldErrors = ReturnType<typeof validateContact>;
 
@@ -18,6 +18,7 @@ export function ContactForm() {
   const [showResult, setShowResult] = useState(false);
   const [result, action, pending] = useActionState(
     async (_prev: ContactState | null, data: FormData): Promise<ContactState> => {
+      data.set("project", recentProject());
       data.set("elapsed", String(performance.now() - mountedAt));
       try {
         return await submitContact(data);
@@ -92,10 +93,11 @@ export function ContactForm() {
         />
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
-        Name
+      <div className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
+        <label htmlFor="contact-name">Name</label>
         <input
           type="text"
+          id="contact-name"
           name="name"
           autoComplete="name"
           required
@@ -112,12 +114,13 @@ export function ContactForm() {
             {errors.name}
           </span>
         ) : null}
-      </label>
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
-        Email
+      <div className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
+        <label htmlFor="contact-email">Email</label>
         <input
           type="email"
+          id="contact-email"
           name="email"
           autoComplete="email"
           required
@@ -134,11 +137,12 @@ export function ContactForm() {
             {errors.email}
           </span>
         ) : null}
-      </label>
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
-        Message
+      <div className="flex flex-col gap-1.5 text-sm text-[var(--text-mid)]">
+        <label htmlFor="contact-message">Message</label>
         <textarea
+          id="contact-message"
           name="message"
           rows={6}
           required
@@ -155,7 +159,7 @@ export function ContactForm() {
             {errors.message}
           </span>
         ) : null}
-      </label>
+      </div>
 
       <button
         type="submit"

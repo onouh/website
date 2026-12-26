@@ -10,7 +10,7 @@ Rental businesses run on spreadsheets. I wanted a desktop application that handl
 
 The application follows a strict MVC decomposition in C++17 with Qt 6. Views (login window, main dashboard with sidebar navigation, forms, reservation views) render the state; controllers own the workflows — `AuthManager` for registration/login with role assignment, `RentalManager` for the business logic; models centralize persistence in a `DatabaseManager` singleton with typed CRUD for every entity.
 
-SQLite backs three tables — Users, Vehicles, Reservations — created automatically on first run with foreign-key constraints for integrity and sample data pre-populated. All queries go through prepared statements, and passwords are stored as SHA-256 hashes; the project passed CodeQL review with zero vulnerabilities.
+SQLite backs three tables — Users, Vehicles, Reservations — created automatically on first run with foreign-key constraints for integrity and sample data pre-populated. All queries go through prepared statements, and the desktop prototype stores password hashes.
 
 The reservation engine checks availability before booking, computes cost as rate × days, and tracks each reservation through its lifecycle (active, completed, cancelled). Two roles, Admin and Customer, see different views: admins manage the fleet, customers browse, book, and track their own reservations.
 
@@ -18,7 +18,7 @@ The UI is a professional dark QSS theme with responsive tables, search and filte
 
 ## Outcome
 
-A complete, tested MVC application — database init, authentication, vehicle CRUD, reservation lifecycle — with a clean security scan and documentation a new developer can follow end to end.
+The desktop app initializes its database, manages the fleet and tracks reservations from booking to completion or cancellation. Administrators and customers have separate views.
 
 ## Stack
 

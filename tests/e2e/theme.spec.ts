@@ -94,8 +94,8 @@ test("project-card fallback plates adapt per theme (no dark slabs on light)",
 
     const plateColor = () =>
       page.evaluate(() => {
-        // The no-thumbnail media box: the first card's aspect-ratio plate.
-        const plate = document.querySelector(".group > [class*='aspect-']");
+        // The no-thumbnail media box: find a card that still uses the fallback.
+        const plate = document.querySelector(".project-card-media:not(:has(img))");
         if (!plate) return null;
         // First gradient stop, parsed from the computed background-image.
         const m = getComputedStyle(plate).backgroundImage.match(/rgb\(([\d.]+), ([\d.]+), ([\d.]+)/);

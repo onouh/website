@@ -3,6 +3,7 @@
 import { mkdir, appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contactSubject, mailtoHref, validateContact } from "@/lib/contact";
+import { projectName, recordEvent } from "@/lib/funnel";
 import { profile } from "@/content/profile";
 
 export type ContactState = {
@@ -32,6 +33,8 @@ export async function submitContact(formData: FormData): Promise<ContactState> {
   const error = errors.name ?? errors.email ?? errors.message;
   if (error) return { ok: false, error };
 
+  const project = projectName(formData.get("project"));
+  recordEvent("contact_submit", project);
   const mailto = mailtoHref(name, email, message);
   const subject = contactSubject(name);
   const text = `${message}\n\n— ${name} <${email}>`;
@@ -54,20 +57,25 @@ export async function submitContact(formData: FormData): Promise<ContactState> {
           : [profile.secondaryEmail];
       const from =
         process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>";
-      const { error } = await resend.emails.send({
+      const { data, error } = await resend.emails.send({
+        tags: [
+          { name: "source", value: "portfolio_contact" },
+          { name: "project", value: project },
+        ],
         from,
         to,
         replyTo: email,
         subject,
         text,
       });
-      if (error) {
+      if (error || !data?.id) {
         return {
           ok: false,
           error: "Could not send just now. Use the email fallback.",
           mailto,
         };
       }
+      recordEvent("contact_accepted", project, data.id);
       return { ok: true, sentVia: "resend" };
     } catch {
       return {

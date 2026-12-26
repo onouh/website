@@ -4,7 +4,7 @@ slug: oracle
 
 ## Problem
 
-A 70B-parameter model does not fit on any single machine most people own — but three Macs on a Thunderbolt-3 chain, with a few hundred gigabytes of combined RAM, are close. GPUs from 2018 contribute only a 2–4 GB hot cache. The question: can commodity hardware, chained by cable, run frontier-scale inference as one coherent pipeline?
+How can a language model use the combined memory of three Macs while keeping data transfers small? The design targets a 70B-parameter model with four-bit weights. Each machine has only 2–4 GB of GPU memory available for its hot cache.
 
 ## Approach
 
@@ -16,11 +16,13 @@ Runner selection is pluggable: Accelerate `cblas_sgemm` for tests and tiny model
 
 Clients see a normal OpenAI API: `POST /v1/chat/completions` with SSE streaming on the master at `:8000`, so an iPhone app or plain `curl` treats the cable-connected Mac cluster like any hosted model.
 
-Bring-up is phase-gated: `phase1_net_bench.sh` requires >8 Gbps TCP and decode RTT well under 5 ms; `phase2_alloc_test.sh` proves the 70B-Q4 layer table fits RAM budgets; `phase3_tensor_pass.sh` checksums ring + GEMM; `phase4_e2e_infer.sh` runs `/v1/models` plus a short chat. A `--single` mode runs the whole pipeline on one node for smoke tests.
+The test scripts check network performance, allocation, tensor integrity and a short chat request in sequence. A single-node mode also lets me exercise the pipeline on one machine.
 
 ## Outcome
 
-A working three-node inference pipeline over Thunderbolt-3 with a clean OpenAI-compatible front door, per-phase performance gates, and a wire protocol fast enough that the network, not serialization, is the bottleneck.
+The three-node pipeline exposes a streaming chat endpoint. Its binary header takes 76 bytes per tensor.
+
+**Test targets.** The allocation test checks whether the layer table for a quantized 70B model fits the available memory. The network test targets more than 8 Gbps and a round trip under 5 ms. Full-model throughput remains unmeasured here.
 
 ## Stack
 

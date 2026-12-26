@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { TrackedLink } from "@/components/TrackedLink";
 import { notFound } from "next/navigation";
 import { CaseStudyNav } from "@/components/CaseStudyNav";
 import { EdgeSwipeBack } from "@/components/EdgeSwipeBack";
@@ -97,7 +99,23 @@ export default async function ProjectCaseStudyPage({
             </svg>
           </a>
         ) : null}
+        {project.demo ? (
+          <TrackedLink
+            event="demo_open"
+            properties={{ project: slug }}
+            href={project.demo.href}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--amber-glow)] px-3 py-2 font-medium text-[var(--amber)] hover:underline"
+          >
+            {project.demo.label} <span aria-hidden>↗</span>
+          </TrackedLink>
+        ) : null}
       </div>
+      <section className="mb-8 max-w-3xl border-l-2 border-[var(--amber)] pl-5">
+        <h2 className="mb-1 text-lg font-bold">What I built</h2>
+        <p className="max-w-prose leading-relaxed text-[var(--text-mid)]">{project.contribution}</p>
+      </section>
       {project.metrics?.length ? (
         <div className="mb-10 grid max-w-3xl grid-cols-3 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--border)]">
           {project.metrics.map((metric) => (
@@ -115,20 +133,23 @@ export default async function ProjectCaseStudyPage({
           ))}
         </div>
       ) : null}
-      <CaseStudyNav sections={sections} />
-      <div className="max-w-3xl">{body}</div>
-      {project.bullets?.length ? (
-        <div className="mt-12 max-w-3xl">
-          <h2 className="mb-3 font-[family-name:var(--font-syne)] text-xl font-bold">
-            From the CV
-          </h2>
-          <ul className="list-disc space-y-2 pl-5 text-[var(--text-mid)]">
-            {project.bullets.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
-            ))}
-          </ul>
-        </div>
+      {project.thumbnail ? (
+        <figure className="mb-8 max-w-3xl">
+          <Image
+            src={project.thumbnail.src}
+            alt=""
+            width={project.thumbnail.src.endsWith(".svg") ? 840 : 1180}
+            height={project.thumbnail.src.endsWith(".svg") ? 352 : 656}
+            sizes="(min-width: 850px) 768px, 96vw"
+            className="h-auto w-full rounded-[var(--radius-lg)] border border-[var(--border)]"
+          />
+          <figcaption className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-mid)]">
+            {project.thumbnail.caption}
+          </figcaption>
+        </figure>
       ) : null}
+      <CaseStudyNav sections={sections} slug={slug} />
+      <div className="max-w-3xl">{body}</div>
       <div className="mt-12 max-w-3xl">
         <h2 className="mb-3 font-[family-name:var(--font-syne)] text-xl font-bold">
           Related projects

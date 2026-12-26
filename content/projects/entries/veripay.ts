@@ -5,8 +5,15 @@ export const veripay: Project = {
   name: "VeriPay",
   icon: "shield",
   lang: "Python / FastAPI",
+  contribution:
+    "I designed the service contracts and built the path from a payment event to the analyst’s review queue, including the feedback used for retraining.",
+  thumbnail: {
+    src: "/projects/veripay.svg",
+    caption: "Kafka and PyFlink turn payments into features. Risk models flag transactions for review, and analysts supply feedback for retraining.",
+    background: "#dff4f0",
+  },
   summary:
-    "Real-time payment fraud-detection platform: 26 FastAPI/gRPC services over Kafka and PyFlink, five-domain PostgreSQL estate, XGBoost + Isolation Forest scoring, and a governed LLM boundary for analyst explanations.",
+    "VeriPay scores transactions as they arrive. Analysts can inspect the evidence behind each alert and send their decisions back for retraining.",
   tags: [
     "Microservices",
     "Kafka",

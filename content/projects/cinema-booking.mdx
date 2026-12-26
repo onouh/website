@@ -12,7 +12,7 @@ I architected a 3NF SQL Server schema of 12 tables with strict primary/foreign k
 
 ## Outcome
 
-A desktop system with one governed data path: 12 tables in third normal form, zero ad-hoc queries, and booking flows that stay consistent under concurrency. The integrity rules live in the schema where they cannot be forgotten — not in UI hope.
+The application uses stored procedures for all booking queries across 12 normalized tables. The schema enforces relationships between records. Concurrent booking capacity would require a separate load test.
 
 ## Stack
 

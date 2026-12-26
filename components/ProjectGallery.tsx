@@ -53,27 +53,7 @@ export function ProjectGallery() {
    * page). Polite: this is secondary info, never an interruption. */
   const announcement = `Showing ${list.length} of ${projects.length} projects — ${FILTER_LABELS[active]}`;
 
-  if (reduced) {
-    // Reduced motion: content swaps in place, no transform/opacity work.
-    return (
-      <>
-        {chips}
-        <p className="sr-only" aria-live="polite">
-          {announcement}
-        </p>
-        {list.length === 0 ? (
-          <EmptyState filterLabel={FILTER_LABELS[active]} />
-        ) : (
-          <div className="grid gap-6 md:grid-cols-2">
-            {list.map((project) => (
-              <ProjectCard key={project.slug} project={project} />
-            ))}
-          </div>
-        )}
-      </>
-    );
-  }
-
+  // Keep the same list and links mounted while motion preferences hydrate.
   return (
     <>
       {chips}
@@ -86,18 +66,18 @@ export function ProjectGallery() {
         <LayoutGroup>
           <motion.ul
             className="m-0 grid list-none gap-6 p-0 md:grid-cols-2"
-            layout
+            layout={!reduced}
             transition={SPRING_LAYOUT}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               {list.map((project) => (
                 <motion.li
                   key={project.slug}
-                  layout
+                  layout={!reduced}
                   transition={SPRING_LAYOUT}
-                  initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                  animate={ENTER}
-                  exit={EXIT}
+                  initial={reduced ? false : { opacity: 0, y: 18, scale: 0.98 }}
+                  animate={reduced ? { opacity: 1, y: 0, scale: 1, transition: { duration: 0 } } : ENTER}
+                  exit={reduced ? undefined : EXIT}
                 >
                   <ProjectCard project={project} />
                 </motion.li>

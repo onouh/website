@@ -40,20 +40,20 @@ export function ProjectCard({
       />
       {/* Media banner: full-bleed via negative card padding; corners are
           clipped by the card's overflow-hidden. With a thumbnail, next/image
-          fills a fixed 16:9 box (zero CLS) and zooms slowly on hover. No
+          fills a stable box with room for every diagram label. No
           thumbnail: deterministic brand gradient + icon watermark. */}
       <div
         aria-hidden
         className="project-card-media relative -mx-7 -mt-7 mb-5 aspect-[16/9] overflow-hidden border-b border-[var(--border)]"
-        style={project.thumbnail ? undefined : { background: fallbackGradient(project.slug) }}
+        style={{ background: project.thumbnail?.background ?? fallbackGradient(project.slug) }}
       >
         {project.thumbnail ? (
           <Image
-            src={project.thumbnail}
+            src={project.thumbnail.src}
             alt=""
             fill
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            sizes="(min-width: 1000px) 900px, 100vw"
+            className={project.thumbnail.src.endsWith(".svg") ? "object-contain" : "object-cover object-top"}
           />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center">

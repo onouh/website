@@ -67,7 +67,7 @@ test.describe("funnel analytics", () => {
 
     // Valid submit reaches the server action: the event queues.
     await page.getByLabel(/name/i).fill("Analytics Probe");
-    await page.getByLabel(/email/i).fill("probe@example.com");
+    await page.getByLabel("Email", { exact: true }).fill("probe@example.com");
     await page
       .getByLabel(/message/i)
       .fill("Verifying the contact_submit funnel event fires.");

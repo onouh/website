@@ -18,7 +18,9 @@ Everything runs locally with a single `make up`: Docker Compose brings up Kafka,
 
 ## Outcome
 
-A complete, demonstrable fraud platform: real-time scoring feeding an analyst workflow that closes the loop back into model retraining, with `make test` (pytest + vitest) and `make lint` (ruff + mypy + eslint) gating the whole monorepo.
+The local demo connects 26 services across five database domains. A reviewer can open an alert, inspect its features and record a decision for retraining.
+
+**Design goal.** The system aims to catch fraud while a payment is in progress. Production latency, false-positive rates and fraud losses would need separate measurements.
 
 ## Stack
 

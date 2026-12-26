@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 352" width="840" height="352" fill="none">
+  <title>VeriPay payment flow</title>
+  <desc>Payments stream into fraud scoring. Analysts review flagged transactions and feed their decisions back into model training.</desc>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 22V0h22" stroke="#85bbbe" stroke-opacity=".36"/>
+    </pattern>
+    <linearGradient id="card" x2="0.85" y2="1"><stop stop-color="#237775"/><stop offset="1" stop-color="#0c444e"/></linearGradient>
+  </defs>
+  <path fill="#dff4f0" d="M0 0h840v352H0z"/>
+  <path fill="url(#grid)" d="M0 0h840v352H0z"/>
+  <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M223 111h91l-12-12m12 12-12 12M526 111h91l-12-12m12 12-12 12" stroke="#186968"/>
+    <rect x="64" y="69" width="130" height="85" rx="13" fill="url(#card)" transform="rotate(-10 129 111)"/>
+    <g transform="rotate(-10 129 111)">
+      <path d="M65 92h128" stroke="#8adaca" stroke-width="12" stroke-linecap="butt"/>
+      <path d="M84 135h40" stroke="#f0fffd"/><rect x="151" y="114" width="26" height="21" rx="5" fill="#ffcd73"/>
+    </g>
+    <path d="M363 124a57 57 0 0 1 114 0" stroke="#176962" stroke-width="16"/>
+    <path d="M459 82a57 57 0 0 1 18 42" stroke="#c54a32" stroke-width="16"/>
+    <path d="m420 125 31-34" stroke="#123b44" stroke-width="8"/><circle cx="420" cy="125" r="11" fill="#123b44"/>
+    <rect x="659" y="54" width="83" height="104" rx="10" fill="#f8fffc" stroke="#155954"/>
+    <path d="M678 78h45m-45 17h24m-24 17h15" stroke="#20746f" stroke-width="6"/>
+    <circle cx="729" cy="133" r="24" stroke="#123b44" stroke-width="7" fill="#78dfc6"/>
+    <path d="m748 151 15 15" stroke="#123b44" stroke-width="9"/>
+    <path d="M710 238v38q0 12-12 12H432q-12 0-12-12v-38m-11 11 11-11 11 11" stroke="#20746f" stroke-width="3"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="32" text-anchor="middle" font-weight="bold" fill="#0d383e">
+    <text x="130" y="210">Payment</text><text x="420" y="210">Risk score</text><text x="710" y="210">Review</text>
+  </g>
+  <rect x="477" y="265" width="177" height="46" rx="23" fill="#dff4f0"/>
+  <text x="565" y="298" font-family="Arial, sans-serif" font-size="29" text-anchor="middle" fill="#125b57">Feedback</text>
+</svg>

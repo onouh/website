@@ -5,6 +5,8 @@ export const fibonacciHeap: Project = {
   name: "Fibonacci Heap + Interactive GUIs",
   icon: "graph",
   lang: "C++17 / Qt 6",
+  contribution:
+    "I implemented the heap in C++ and built two Qt applications to show it in use, an interactive visualizer and a patient priority queue.",
   summary:
     "Templated Fibonacci heap with the full amortized-operation surface, plus two Qt 6 applications: an animated heap visualizer and an emergency-care priority queue built on it.",
   tags: [

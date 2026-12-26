@@ -99,12 +99,14 @@ export type Project = {
   summary: string;
   tags: string[];
   filters: ProjectFilterId[];
+  contribution: string;
   featured?: boolean;
+  demo?: { href: string; label: string };
   bullets?: string[];
   repo?: string;
   /** Card thumbnail, served from /public (e.g. "/projects/veripay.webp")
    * via next/image. Omit for the deterministic gradient fallback. */
-  thumbnail?: string;
+  thumbnail?: { src: string; caption: string; background: string };
   /** Headline numbers for the case-study metrics band. Values support the
    * CountUp format ("26", "70B", "5+", "3.6"). Keep them honest — each
    * must be derivable from the case study text. */
