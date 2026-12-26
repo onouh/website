@@ -326,6 +326,9 @@ body {
 
 /* Keep the controls within reach on wide, short screens. */
 .carousel-slide .project-card-media {
+  /* WebKit can shrink a 16:9 flex item to its capped height. Include
+     both p-7 gutters so the banner spans the card at every height. */
+  width: calc(100% + 14 * var(--spacing));
   max-height: clamp(10rem, 30svh, 17rem);
 }
 

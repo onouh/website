@@ -104,9 +104,24 @@ test.beforeEach(async ({ page }) => {
     } catch {}
   });
   await page.goto("/");
-  const carousel = page.locator('[aria-roledescription="carousel"]');
+  // Wait for hydration, then bring the controls into view with the cards.
+  await expect(page.locator(DOT).first()).toBeEnabled();
+  const carousel = page.locator(".featured-carousel");
   await carousel.scrollIntoViewIfNeeded();
   await expect(carousel).toBeVisible();
+});
+
+test("the featured banner fills the width of the card on short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const banner = page.getByRole("tabpanel").locator(".project-card-media");
+  const sizes = await banner.evaluate(element => ({
+    card: element.closest("a")!.clientWidth,
+    banner: element.clientWidth,
+    height: element.clientHeight,
+  }));
+  expect(sizes.card).toBeGreaterThan(600);
+  expect(sizes.banner).toBe(sizes.card);
+  expect(sizes.height).toBeLessThanOrEqual(216);
 });
 
 test("every dot lands its own card, centered and in sync", async ({ page }) => {

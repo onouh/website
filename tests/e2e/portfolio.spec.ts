@@ -87,6 +87,8 @@ test.describe("reduced motion", () => {
     await page.goto("/");
     await expect(page.locator(".carousel-auto-toggle")).toBeHidden();
     const selected = page.getByRole("tab", { selected: true });
+    // press() can dispatch a key before a server-rendered tab is enabled.
+    await expect(selected).toBeEnabled();
     await selected.press("ArrowRight");
     await expect(selected).toBeFocused();
     const card = page.getByRole("tabpanel").getByRole("link");
