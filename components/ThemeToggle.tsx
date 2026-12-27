@@ -1,5 +1,9 @@
 "use client";
 
+import { useRef, type MouseEvent } from "react";
+
+type ThemeChange = { theme: "light" | "dark"; transition?: ViewTransition };
+
 /**
  * Light/dark toggle. The site's default follows the OS (no data-theme
  * attribute — the CSS media query owns it); clicking writes an explicit
@@ -12,23 +16,71 @@
  * hydration mismatch, correct icon even before hydration completes.
  */
 export function ThemeToggle() {
-  const toggle = () => {
+  const pending = useRef<ThemeChange | null>(null);
+
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const root = document.documentElement;
-    const dark =
-      root.dataset.theme === "dark" ||
-      (!root.dataset.theme &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    const next = dark ? "light" : "dark";
-    root.dataset.theme = next;
+    // A second tap can arrive before the browser takes the first snapshot.
+    const current = pending.current?.theme ?? root.dataset.theme ??
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const theme = current === "dark" ? "light" : "dark";
     try {
-      localStorage.setItem("theme", next);
+      localStorage.setItem("theme", theme);
     } catch {}
+
+    const instant = event.detail === 0 || window.matchMedia(
+      "(prefers-reduced-motion: reduce), (forced-colors: active), (prefers-contrast: more)"
+    ).matches;
+
+    // Reverse the old snapshot in place, without flashing a completed theme.
+    if (!instant && pending.current?.transition) {
+      const sweep = document.getAnimations().find(animation =>
+        animation instanceof CSSAnimation && animation.animationName === "theme-sweep"
+      );
+      if (sweep && sweep.playState !== "finished") {
+        pending.current.theme = theme;
+        sweep.reverse();
+        return;
+      }
+    }
+
+    pending.current?.transition?.skipTransition();
+    pending.current = null;
+    delete root.dataset.themeMotion;
+    if (instant) {
+      root.dataset.theme = theme;
+      return;
+    }
+
+    const change: ThemeChange = { theme };
+    pending.current = change;
+    const finish = () => {
+      if (pending.current !== change) return;
+      root.dataset.theme = change.theme;
+      pending.current = null;
+      delete root.dataset.themeMotion;
+    };
+
+    if (typeof document.startViewTransition !== "function" ||
+        !CSS.supports("mask-image", "linear-gradient(black, transparent)")) {
+      root.dataset.themeMotion = "fade";
+      root.dataset.theme = theme;
+      window.setTimeout(finish, 250);
+      return;
+    }
+
+    change.transition = document.startViewTransition(() => {
+      if (pending.current !== change) return;
+      root.dataset.themeMotion = "sweep";
+      root.dataset.theme = theme;
+    });
+    void change.transition.finished.then(finish, finish);
   };
 
   return (
     <button
       type="button"
-      className="theme-toggle inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--border-2)] text-[var(--text)] transition-transform duration-100 ease-out active:scale-95"
+      className="theme-toggle relative inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--border-2)] text-[var(--text)] transition-transform duration-100 ease-out motion-safe:active:scale-95"
       onClick={toggle}
       aria-label="Toggle color theme"
       title="Toggle color theme"

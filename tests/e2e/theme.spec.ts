@@ -42,10 +42,10 @@ test("toggle switches to dark, persists across reload (no flash)", async ({
   expect(bgAfterReload).toBe("rgb(5, 7, 12)");
 
   // The icon flipped to the sun (click again → light).
-  await expect(page.locator(`${TOGGLE} .theme-toggle-sun`)).toBeVisible();
+  await expect(page.locator(`${TOGGLE} .theme-toggle-sun`)).toHaveCSS("opacity", "1");
   await page.locator(TOGGLE).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator(`${TOGGLE} .theme-toggle-moon`)).toBeVisible();
+  await expect(page.locator(`${TOGGLE} .theme-toggle-moon`)).toHaveCSS("opacity", "1");
 });
 
 test("explicit light choice wins over a dark OS", async ({ page }) => {
@@ -80,10 +80,66 @@ test("theme token flips the accent family, not just neutrals", async ({
     );
   const lightAmber = await amber();
   await page.locator(TOGGLE).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const darkAmber = await amber();
   // getComputedStyle resolves the var chain: --amber → --quantum per theme.
   expect(lightAmber, "light accent").toBe("#1e4ecc");
   expect(darkAmber, "dark accent diverges").toBe("#6b96ff");
+});
+
+test("a second tap reverses a theme change in progress", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-curtain-done", "");
+  const toggle = page.locator(TOGGLE);
+  await toggle.click();
+  // Stop midway so the next physical click must get through the snapshot.
+  await page.waitForFunction(() => {
+    const sweep = document.getAnimations().find(a =>
+      a instanceof CSSAnimation && a.animationName === "theme-sweep"
+    );
+    if (!sweep) return false;
+    sweep.pause();
+    sweep.currentTime = Number(sweep.effect!.getTiming().duration) / 2;
+    return true;
+  }, undefined, { timeout: 3000 });
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await toggle.click({ timeout: 2500 });
+  await expect(root).not.toHaveAttribute("data-theme-motion");
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 250)");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("light");
+});
+
+test("reduced motion and keyboard activation change the palette immediately", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  const root = page.locator("html");
+  const toggle = page.locator(TOGGLE);
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  expect(await root.getAttribute("data-theme-motion")).toBeNull();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await toggle.press("Enter");
+  await expect(root).toHaveAttribute("data-theme", "light");
+  expect(await root.getAttribute("data-theme-motion")).toBeNull();
+  await expect(toggle).toBeFocused();
+});
+
+test("browsers without view transitions still switch both ways", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "startViewTransition", { value: undefined });
+  });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-curtain-done", "");
+  for (const theme of ["dark", "light"]) {
+    await page.locator(TOGGLE).click();
+    await expect(root).toHaveAttribute("data-theme", theme);
+    await expect(root).not.toHaveAttribute("data-theme-motion");
+  }
 });
 
 test("project-card fallback plates adapt per theme (no dark slabs on light)",

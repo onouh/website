@@ -32,13 +32,13 @@ const ENTER = {
   opacity: 1,
   y: 0,
   scale: 1,
-  transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] as const },
+  transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] as const },
 };
 const EXIT = {
   opacity: 0,
   y: -10,
   scale: 0.97,
-  transition: { duration: 0.22, ease: "easeIn" as const },
+  transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const },
 };
 
 export function ProjectGallery() {
@@ -75,7 +75,7 @@ export function ProjectGallery() {
                   key={project.slug}
                   layout={!reduced}
                   transition={SPRING_LAYOUT}
-                  initial={reduced ? false : { opacity: 0, y: 18, scale: 0.98 }}
+                  initial={reduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
                   animate={reduced ? { opacity: 1, y: 0, scale: 1, transition: { duration: 0 } } : ENTER}
                   exit={reduced ? undefined : EXIT}
                 >
