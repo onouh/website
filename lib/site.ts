@@ -3,5 +3,5 @@ export function getSiteUrl(): string {
   if (explicit) return explicit;
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
-  return "http://localhost:3000";
+  return "https://onouh.vercel.app";
 }

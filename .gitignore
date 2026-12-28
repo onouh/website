@@ -53,3 +53,11 @@ playwright-report/
 
 # Freebuff session state
 .freebuff/
+
+# Local agent instructions, planning and outreach
+/AGENTS.md
+/CLAUDE.md
+/AUDIT_NOTES.md
+/PLAN.md
+/testimonial-requests.md
+/content/cv-notes.ts

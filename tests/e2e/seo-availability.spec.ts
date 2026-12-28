@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
  * route self-canonicalizes (absolute URL resolved from metadataBase) and
  * emits a matching og:url plus og:site_name; case studies canonicalize per
  * slug. The expected base mirrors getSiteUrl()'s env chain — the suite runs
- * without deployment env vars, so the localhost fallback is the contract
+ * without deployment env vars, so the public canonical URL is the contract
  * under test.
  *
  * Availability: the badge is the first content in the hero, sits above the
@@ -20,7 +20,7 @@ const BASE =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+    : "https://onouh.vercel.app");
 
 /** Minimal JSON-LD shapes for the assertions below. */
 type JsonLdNode = {

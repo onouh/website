@@ -222,13 +222,13 @@ export function Nav() {
               onClick={() => (open ? closeMenu() : setMenu("open"))}
             >
               <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-              <span aria-hidden className="flex flex-col gap-1.5">
+              <span aria-hidden className="grid *:col-start-1 *:row-start-1 *:h-px *:w-4 *:bg-current">
                 <span
-                  className={`block h-px w-4 bg-current transition ${open ? "translate-y-1 rotate-45" : ""}`}
+                  className={`transition-transform ${open ? "rotate-45" : "-translate-y-[7px]"}`}
                 />
-                <span className={`block h-px w-4 bg-current ${open ? "opacity-0" : ""}`} />
+                <span className={open ? "opacity-0" : ""} />
                 <span
-                  className={`block h-px w-4 bg-current transition ${open ? "-translate-y-1 -rotate-45" : ""}`}
+                  className={`transition-transform ${open ? "-rotate-45" : "translate-y-[7px]"}`}
                 />
               </span>
             </button>
