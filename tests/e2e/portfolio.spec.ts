@@ -1,5 +1,6 @@
 import { expect, test, type Request } from "@playwright/test";
 import { profile } from "../../content/profile";
+import { filterProjects } from "../../content/projects";
 
 test("public contact links match the profile on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
@@ -114,18 +115,19 @@ test.describe("reduced motion", () => {
     await page.goto("/projects?filter=os");
     const filters = page.getByRole("group", { name: "Filter projects" });
     const cards = page.locator("main a[href^='/projects/']");
+    const mlTitles = filterProjects("ml").map(project => project.name);
     await expect(cards).toHaveCount(1);
     await filters.getByText("ML", { exact: true }).click();
     await expect(page).toHaveURL(/filter=ml$/);
-    await expect(cards).toHaveCount(2);
+    await expect(cards.locator("h2")).toHaveText(mlTitles);
     await page.goBack();
     await expect(filters.getByText("OS", { exact: true })).toHaveAttribute("aria-current", "true");
     await expect(cards).toHaveCount(1);
     await page.goForward();
-    await expect(cards).toHaveCount(2);
+    await expect(cards.locator("h2")).toHaveText(mlTitles);
     await expect.poll(() => prefetches.size).toBe(0);
     await page.reload();
-    await expect(cards).toHaveCount(2);
+    await expect(cards.locator("h2")).toHaveText(mlTitles);
     await expect(filters.getByText("ML", { exact: true })).toHaveAttribute("aria-current", "true");
     expect(errors).toEqual([]);
   });

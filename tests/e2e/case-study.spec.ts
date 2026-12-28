@@ -7,6 +7,28 @@ import { expect, test } from "@playwright/test";
 
 const NAV = 'nav[aria-label="Case study sections"]';
 
+for (const { filter, repo } of [
+  { filter: "ml", repo: "Machine-Learning" },
+  { filter: "systems", repo: "P2P-CASP" },
+]) {
+  test(`${repo} opens from its gallery filter and links to the source`, async ({ page }) => {
+    await page.goto(`/projects?filter=${filter}`);
+    const path = `/projects/${repo.toLowerCase()}`;
+    const card = page.locator(`main a[href="${path}"]`);
+    const title = await card.locator("h2").innerText();
+    await card.click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator("h1")).toHaveText(title);
+    await expect(page.getByRole("link", { name: "Source on GitHub" })).toHaveAttribute(
+      "href", `https://github.com/onouh/${repo}`,
+    );
+    await expect(page.locator(`${NAV} a`)).toHaveText(["Problem", "Approach", "Outcome", "Stack"]);
+    const image = page.locator("figure img");
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  });
+}
+
 test.describe("case study /projects/veripay", () => {
   test("renders the metrics band with count-up finals", async ({ page }) => {
     await page.goto("/projects/veripay");

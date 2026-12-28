@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 352" width="840" height="352">
+  <title>Mean absolute error per night on held-out hotel bookings</title>
+  <desc>The median baseline missed by €39.81 per night, ridge regression by €20.63 and the voting ensemble by €17.62. Lower is better.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#bac9ef"/>
+    </pattern>
+  </defs>
+  <rect width="840" height="352" fill="#eef3ff"/>
+  <rect width="840" height="352" fill="url(#grid)"/>
+  <g font-family="Arial, sans-serif" fill="#172d5a">
+    <text x="48" y="63" font-size="36" font-weight="bold">Mean absolute error per night</text>
+    <g stroke="#b3c3e6" stroke-width="2" stroke-dasharray="5 7">
+      <path d="M336 94v220m110-220v220m110-220v220m110-220v220"/>
+    </g>
+    <g font-size="32" text-anchor="end">
+      <text x="203" y="140">Median</text>
+      <text x="203" y="214">Ridge</text>
+      <text x="203" y="288" font-weight="bold">Ensemble</text>
+    </g>
+    <rect x="226" y="108" width="437.91" height="42" rx="5" fill="#9eb5e6"/>
+    <rect x="226" y="182" width="226.93" height="42" rx="5" fill="#6288d7"/>
+    <rect x="226" y="256" width="193.82" height="42" rx="5" fill="#214cb9"/>
+    <path d="M225 94v220" stroke="#546b99" stroke-width="2"/>
+    <g font-size="32" font-weight="bold">
+      <text x="680" y="140">€39.81</text>
+      <text x="469" y="214">€20.63</text>
+      <text x="436" y="288" fill="#214cb9">€17.62</text>
+    </g>
+  </g>
+</svg>

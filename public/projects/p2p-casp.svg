@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 352" width="840" height="352" fill="none">
+  <title>P2P-CASP map distribution</title>
+  <desc>A 50 kbps seeder distributes map chunks to four peers, which exchange chunks with one another.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#304c66"/>
+    </pattern>
+    <pattern id="tiles" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 10V0h10" stroke="#102338" stroke-width="2"/>
+    </pattern>
+    <g id="map">
+      <path fill="#4c8ad4" d="M0 0h160v160H0z"/>
+      <path fill="#64dcc8" d="M0 0h60v20h20v30H60v20H40v30H30v10H0zM160 10h-20v20h-30v20H90v30H70v20H60v20H40v40h120z"/>
+      <path fill="#189890" d="M0 0h40v20h10v20H30v20H0zM160 50h-40v30h-20v10H90v30H70v40h90z"/>
+      <path fill="#ffce84" d="M20 130h10v10H20zM100 10h10v10h-10zM130 130v-20h10V90h20v40z"/>
+      <path fill="url(#tiles)" d="M0 0h160v160H0z"/>
+    </g>
+    <g id="peer">
+      <rect x="-47" y="-47" width="94" height="94" rx="10" stroke="#8ebeff" stroke-width="3" fill="#15385d"/>
+      <use href="#map" transform="scale(.45) translate(-80 -80)"/>
+    </g>
+    <path id="exchange" d="M-50 0H50m-10-10L50 0 40 10m-80-20L-50 0l10 10" stroke="#65e2cd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect width="840" height="352" fill="#102338"/>
+  <rect width="840" height="352" fill="url(#dots)"/>
+  <g stroke="#8ebeff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="75" y="52" width="184" height="184" rx="14" fill="#15385d"/>
+    <path d="M279 144h119m-13-13 13 13-13 13"/>
+  </g>
+  <use href="#map" x="87" y="64"/>
+  <use href="#peer" x="475" y="71"/>
+  <use href="#peer" x="715" y="71"/>
+  <use href="#peer" x="475" y="217"/>
+  <use href="#peer" x="715" y="217"/>
+  <use href="#exchange" x="595" y="71"/>
+  <use href="#exchange" x="595" y="217"/>
+  <path d="M475 128v32m-7-7 7 7 7-7m-14-18 7-7 7 7M715 128v32m-7-7 7 7 7-7m-14-18 7-7 7 7" stroke="#65e2cd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" font-weight="bold" font-size="32">
+    <text x="167" y="318" fill="#ebf4ff">50 kbps seeder</text>
+    <text x="595" y="318" fill="#65e2cd">Peer exchange</text>
+  </g>
+</svg>

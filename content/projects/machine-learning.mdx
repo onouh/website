@@ -1,0 +1,29 @@
+---
+slug: machine-learning
+---
+
+## Problem
+
+A guest books in December for a stay in March. In January the hotel knows about the reservation, but the guest can still cancel. A model trained in January could easily learn from that future outcome if we split the data at random.
+
+The City Hotel dataset contains 79,330 reservations. I wanted to see how well we could estimate the nightly rate and cancellation risk at booking time, and which types of bookings tended to look alike.
+
+## Approach
+
+I reconstructed each booking date by subtracting the lead time from the arrival date. For each round of training, I kept only stays whose checkout date fell before the cutoff. That rule removed **11,004** otherwise eligible bookings from the final rate model’s training set.
+
+I kept near-duplicate stays together and fitted preprocessing separately in each training window. Four rounds of cross-validation on progressively later bookings selected two ensembles. One averaged nightly rates from five boosted tree models. The other combined cancellation probabilities from XGBoost, histogram gradient boosting and a random forest.
+
+For segmentation, I fitted a Gaussian mixture to a separate sample of bookings. The two groups differed in how far ahead guests booked and how many special requests they made. The group with no special requests booked about 137 days ahead on average, compared with 104 days for the other group.
+
+## Outcome
+
+I held out reservations made from January 11, 2017 onward. On 15,707 bookings with positive rates, the ensemble’s **mean absolute error was €17.62 per night**. Ridge regression missed by €20.63 on average, and always predicting the training median missed by €39.81.
+
+The cancellation ensemble scored **0.866 ROC AUC** on 15,948 bookings. Lowering the alert threshold from 0.50 to 0.19 caught 97% of cancellations instead of 64%, but precision fell from 72% to 47%. At the lower threshold, more than half the alerts were false alarms.
+
+The [benchmark reports](https://github.com/onouh/Machine-Learning/tree/6da8019507afe627d36081ccb4cb8a9424226431/docs/reports) use snapshots taken the day before arrival, so later edits can still affect the booking details. The hosted workbench shows an earlier run and uses rules for demo predictions. The local app can load the trained models.
+
+## Stack
+
+Python, pandas, scikit-learn, XGBoost, LightGBM, CatBoost, Optuna, Google Colab and Streamlit.

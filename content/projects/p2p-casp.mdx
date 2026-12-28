@@ -1,0 +1,27 @@
+---
+slug: p2p-casp
+---
+
+## Problem
+
+Four clients each needed a complete 64 × 64 map within five seconds on a clean network. The server could send only 50 kbps. Including packet headers, sending four full copies would take at least **10.16 seconds**, even before the first control message.
+
+## Approach
+
+We built a peer-to-peer protocol over UDP that splits the map into **256 chunks** of 4 × 4 cells. Each client prioritizes a different subset when requesting chunks from the server. Once a chunk passes its check against the map manifest, the client advertises it to peers using a bitmap. A client can serve its first chunk while it is still looking for the other 255.
+
+I used heartbeat replies to estimate each peer’s round-trip time and packet loss. For each missing chunk, the scheduler checks which peers have it and prefers the fastest reliable source. If a request times out, it tries a different holder when possible. The receiver discards duplicates and uses the chunk ID to put out-of-order replies in the right place.
+
+I ran the server and four clients in separate Linux network namespaces. Each of four scenarios ran five times. We tested a clean network, 5% packet loss, extra delay on two peers and a client leaving halfway through the transfer.
+
+## Outcome
+
+In every baseline trial, peers supplied **768 of the 1,024 accepted chunks** across the four clients. That left the server with one map’s worth of data to deliver. Even the slowest baseline client finished in **3.16 seconds**.
+
+With 5% packet loss, the median time for the last client to finish rose from 3.14 to 3.90 seconds. When one client left, the other three finished in all five trials. The server verified **all 75 expected maps** across the 20 runs.
+
+The [technical report](https://github.com/onouh/P2P-CASP/blob/7a25bd911f6266f60fef1635adffae346ed9c509/documentation/Technical-Report.pdf) follows chunk 112 through a packet capture. The first request never reached the bridge. The client retried about 500 milliseconds later and received the chunk 64 milliseconds after that. All trials ran inside one Linux virtual machine.
+
+## Stack
+
+Python standard library, UDP sockets, Linux network namespaces, tc/netem, Docker and tcpdump.

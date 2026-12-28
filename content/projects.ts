@@ -2,6 +2,8 @@ import type { Project, ProjectFilterId } from "./types";
 import { veripay } from "./projects/entries/veripay";
 import { oracle } from "./projects/entries/oracle";
 import { omnitaps } from "./projects/entries/omnitaps";
+import { machineLearning } from "./projects/entries/machine-learning";
+import { p2pCasp } from "./projects/entries/p2p-casp";
 import { fibonacciHeap } from "./projects/entries/fibonacci-heap";
 import { vehicleRentalSystem } from "./projects/entries/vehicle-rental-system";
 
@@ -18,6 +20,8 @@ export const projects: Project[] = [
   veripay,
   oracle,
   omnitaps,
+  machineLearning,
+  p2pCasp,
   fibonacciHeap,
   vehicleRentalSystem,
   {
